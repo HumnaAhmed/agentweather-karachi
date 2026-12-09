@@ -51,3 +51,13 @@
 - The official demo response supplied the expected AQI/time shape but returned
   a fixed Shanghai feed for a Karachi-coordinate query. No live Karachi data
   was saved or used in tests; the response data is restricted from archiving.
+
+## Step C3 - Open-Meteo fetcher and live check
+
+- Added the Open-Meteo weather and air-quality fetcher, combined on hourly UTC
+  timestamps, plus a script that reports only row counts and column names.
+  Separate endpoints preserve the usable half if either request fails.
+- Tests use synthetic saved fixtures, not live API calls. The first test run
+  exposed an import-path issue in the script test; loading the script by file
+  path fixed it. A later assertion was corrected to expect the shared empty
+  frame's column names. The final suite passed all 15 tests.

@@ -28,3 +28,22 @@ def test_http_request_retries_timeout_once(monkeypatch):
     assert result == {"status": "ok"}
     assert len(calls) == 2
     assert calls[0]["timeout"] == (3, 10)
+
+
+def test_http_client_returns_none_for_api_error(monkeypatch):
+    calls = []
+
+    class Response:
+        status_code = 401
+        ok = False
+
+    def fake_get(*args, **kwargs):
+        calls.append(kwargs)
+        return Response()
+
+    monkeypatch.setattr(_common.requests, "get", fake_get)
+
+    result = _common.get_json("test", "https://example.invalid", {})
+
+    assert result is None
+    assert len(calls) == 1
