@@ -61,3 +61,17 @@
   exposed an import-path issue in the script test; loading the script by file
   path fixed it. A later assertion was corrected to expect the shared empty
   frame's column names. The final suite passed all 15 tests.
+
+## Source pivot - Open-Meteo only
+
+- Replaced the earlier multi-provider plan with Open-Meteo only, as directed
+  by the mentor. OpenWeather and AQICN were removed because they are paid for
+  this project; no second source is being added.
+- Official documentation confirms the requested live weather fields, US AQI,
+  UV index, global CAMS coverage, attribution terms, and published free-tier
+  request limits. A no-key Karachi request for 8-9 December 2025 returned 48
+  hourly records from each history endpoint; all 48 AQI values were non-null.
+- The pricing page says historical APIs require the Professional plan, while
+  the sampled public historical endpoints accepted no-key requests. Whether
+  the full long-range history is entitled under the free tier is unclear, so
+  the source note records it as unverified.

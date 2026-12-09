@@ -1,7 +1,7 @@
 # AgentWeather Karachi
 
 Student project to prepare hourly weather and air-quality forecasts for
-Karachi, Pakistan.
+Karachi, Pakistan, using Open-Meteo.
 
 ## Setup
 
@@ -13,11 +13,10 @@ uv run pytest
 ```
 
 Project configuration and the target columns are in
-`src/agentweather/config.py`. Secrets are loaded from environment variables;
-`.env.example` lists their names without values.
+`src/agentweather/config.py`. Hopsworks and Groq secret names are listed in
+`.env.example`; Open-Meteo does not need an API key for the public endpoint.
 
 ## Live source check
 
-Run `uv run python scripts/live_check.py` to make one fetcher call per source.
-It prints row counts and column names only. OpenWeather and AQICN are skipped
-if their environment variables are not set; Open-Meteo does not need a key.
+Run `uv run python scripts/live_check.py` to make one Open-Meteo fetcher call.
+It prints the row count and column names only.
