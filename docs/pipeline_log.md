@@ -32,3 +32,13 @@
 - AQICN's detailed JSON docs returned only “Loading...”; recorded that schema
   limitation and its restriction on cached/archived data rather than assuming
   field coverage. Updated the config and test to use the requested column names.
+
+## Step C1 - OpenWeather fetcher
+
+- Added the OpenWeather forecast fetcher and shared HTTP/frame helpers, plus
+  `requests` and `pandas`. Requests have timeouts, one short retry, and logged
+  failures return an empty frame instead of raising into the run.
+- Tests use a synthetic saved response. The free 3-hour forecast cannot safely
+  fill hourly precipitation, probability, UV, or the shared US-AQI field, so
+  those cells remain missing rather than being converted or invented.
+- The timeout test confirmed one retry; all seven tests passed.
