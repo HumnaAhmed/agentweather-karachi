@@ -17,8 +17,16 @@ def test_karachi_configuration():
         67.0011,
         "Asia/Karachi",
     )
-    assert len(TARGET_COLUMNS) == 8
-    assert "wind_direction_deg" in TARGET_COLUMNS
+    assert TARGET_COLUMNS == (
+        "aqi",
+        "temperature_c",
+        "precip_mm",
+        "precip_prob",
+        "humidity_pct",
+        "uv_index",
+        "wind_speed",
+        "wind_dir",
+    )
 
 
 def test_get_secret_reads_environment_variable(monkeypatch):

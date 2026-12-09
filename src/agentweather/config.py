@@ -9,12 +9,12 @@ TIMEZONE = "Asia/Karachi"
 TARGET_COLUMNS = (
     "aqi",
     "temperature_c",
-    "precipitation_mm",
-    "precipitation_probability_pct",
+    "precip_mm",
+    "precip_prob",
     "humidity_pct",
     "uv_index",
     "wind_speed",
-    "wind_direction_deg",
+    "wind_dir",
 )
 
 

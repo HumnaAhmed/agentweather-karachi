@@ -22,3 +22,13 @@
 
 - Reviewed and kept the existing workflow: it syncs dependencies with uv and
   runs pytest on pushes and pull requests. No edit was needed.
+
+## Step B - source audit
+
+- Compared the three providers' field coverage, forecast/history availability,
+  quotas, and AQI scales using their official documentation. Marked claims that
+  the docs did not establish as unverified, and recommended Open-Meteo for the
+  hourly forecast columns and US AQI.
+- AQICN's detailed JSON docs returned only “Loading...”; recorded that schema
+  limitation and its restriction on cached/archived data rather than assuming
+  field coverage. Updated the config and test to use the requested column names.
