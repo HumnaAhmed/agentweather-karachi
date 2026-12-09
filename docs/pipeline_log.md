@@ -42,3 +42,12 @@
   fill hourly precipitation, probability, UV, or the shared US-AQI field, so
   those cells remain missing rather than being converted or invented.
 - The timeout test confirmed one retry; all seven tests passed.
+
+## Step C2 - AQICN fetcher
+
+- Added a current AQI snapshot fetcher with the shared timeout/retry handling
+  and a synthetic fixture. It floors the provider timestamp to a UTC hour and
+  leaves other columns empty because their units or availability are unclear.
+- The official demo response supplied the expected AQI/time shape but returned
+  a fixed Shanghai feed for a Karachi-coordinate query. No live Karachi data
+  was saved or used in tests; the response data is restricted from archiving.
