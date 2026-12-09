@@ -75,3 +75,18 @@
   the sampled public historical endpoints accepted no-key requests. Whether
   the full long-range history is entitled under the free tier is unclear, so
   the source note records it as unverified.
+
+## Step C - Open-Meteo fetcher
+
+- Extended the single Open-Meteo fetcher to request 24 live hours or a supplied
+  historical date range. History is requested in 14-day chunks, using the
+  historical forecast endpoint for weather and the air-quality endpoint for
+  US AQI, UV, and PM2.5/PM10 supporting measurements.
+- Kept a consistent UTC timestamp, eight targets, and two pollutant support
+  columns. Timeouts, short retries, HTTP/API errors, and partial source
+  failures are handled without aborting the combined fetch.
+- Removed the old OpenWeather/AQICN fetchers, tests, and fixtures. The live
+  check now calls only Open-Meteo and prints row count and column names.
+- Tests use saved sample JSON fixtures. The initial test run caught an
+  outdated assertion for the newly requested supporting fields; updating that
+  expected field list fixed it. The final suite passed 13 tests.

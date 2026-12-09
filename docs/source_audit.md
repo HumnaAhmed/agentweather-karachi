@@ -5,7 +5,7 @@ documentation states the item. **Not verified** means the docs do not establish
 it. A live API probe is labeled separately and is not a general availability
 guarantee.
 
-Open-Meteo provides weather forecasts at
+**Verified from docs:** Open-Meteo provides weather forecasts at
 `api.open-meteo.com/v1/forecast` and air-quality data at
 `air-quality-api.open-meteo.com/v1/air-quality`. The archive for weather
 forecasts is `historical-forecast-api.open-meteo.com/v1/forecast`; the
@@ -24,11 +24,10 @@ data.
 | `uv_index` | `uv_index` from Air Quality API | `uv_index` from Air Quality API with date parameters | **Verified from docs:** Hourly UV index is available from the air-quality endpoint. |
 | `wind_speed` | `wind_speed_10m` from Weather Forecast API | `wind_speed_10m` from Historical Forecast API | **Verified from docs:** Hourly 10 m wind speed is available; request metres per second. |
 | `wind_dir` | `wind_direction_10m` from Weather Forecast API | `wind_direction_10m` from Historical Forecast API | **Verified from docs:** Hourly 10 m wind direction is available in degrees. |
-| Supporting data | `pm2_5` and `pm10` from Air Quality API | `pm2_5` and `pm10` from Air Quality API with date parameters | **Verified from docs:** Both particulate-matter variables are available hourly in micrograms per cubic metre. |
+| Supporting data | `pm2_5_ug_m3` and `pm10_ug_m3` from Air Quality API | Same variables from Air Quality API with date parameters | **Verified from docs:** Both particulate-matter variables are available hourly in micrograms per cubic metre. |
 
-Weather requests use UTC timestamps, Celsius, millimetres, and metres per
-second so the live and archived frames have the same schema and units.
-**Verified from docs:** The historical forecast archive uses the same models
+**Verified from docs:** Weather requests can use UTC timestamps, Celsius,
+millimetres, and metres per second. The historical forecast archive uses the same models
 and parameters as the live Weather Forecast API and has global coverage, with
 individual model archives beginning in 2021 or 2022. The archive is forecast
 history, not station-observed weather.
@@ -48,11 +47,12 @@ history, not station-observed weather.
 - **Verified from docs:** The public API requires no key and is for
   non-commercial use. Its published limits are 600 calls/minute, 5,000/hour,
   10,000/day, and 300,000/month, with no uptime guarantee.
-- **Not verified:** The pricing page says historical APIs require the
-  Professional plan or higher, but the sampled no-key public history calls
-  succeeded. The documentation does not clearly establish the free-tier
-  entitlement or maximum free historical date range. Confirm account terms
-  before a full backfill.
+- **Verified from docs:** The pricing page says historical APIs require the
+  Professional plan or higher.
+- **Not verified:** Whether that restriction also applies to the public
+  no-key endpoints, and the maximum free historical date range, are unclear.
+  The sampled no-key history calls succeeded. Confirm account terms before a
+  full backfill.
 - **Verified from docs:** API data is offered under CC BY 4.0; give appropriate
   attribution and indicate modifications. Add an Open-Meteo credit anywhere
   the data is displayed.
@@ -73,7 +73,7 @@ will be stored without an artificial offset.
 OpenWeather and AQICN were replaced with Open-Meteo on the mentor's direction
 that those sources are paid. **Not verified:** Their current account pricing
 was not independently audited for this source note. No second provider is
-used.
+used by the project.
 
 ## Documentation checked
 

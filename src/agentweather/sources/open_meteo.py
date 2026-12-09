@@ -1,11 +1,13 @@
 import logging
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
+from datetime import date, timedelta
 from typing import Any
 
 import pandas as pd
 
-from agentweather.config import LATITUDE, LONGITUDE, TARGET_COLUMNS
+from agentweather.config import LATITUDE, LONGITUDE
 from agentweather.sources._common import (
+    FRAME_COLUMNS,
     TIME_COLUMN,
     empty_frame,
     get_json,
@@ -16,6 +18,8 @@ from agentweather.sources._common import (
 logger = logging.getLogger(__name__)
 WEATHER_URL = "https://api.open-meteo.com/v1/forecast"
 AIR_QUALITY_URL = "https://air-quality-api.open-meteo.com/v1/air-quality"
+HISTORICAL_WEATHER_URL = "https://historical-forecast-api.open-meteo.com/v1/forecast"
+HISTORY_CHUNK_DAYS = 14
 WEATHER_FIELDS = {
     "temperature_2m": "temperature_c",
     "precipitation": "precip_mm",
@@ -27,6 +31,8 @@ WEATHER_FIELDS = {
 AIR_QUALITY_FIELDS = {
     "us_aqi": "aqi",
     "uv_index": "uv_index",
+    "pm2_5": "pm2_5_ug_m3",
+    "pm10": "pm10_ug_m3",
 }
 
 
@@ -42,7 +48,7 @@ def _hourly_frame(
         return empty_frame()
 
     hourly = payload.get("hourly")
-    if not isinstance(hourly, dict) or not isinstance(hourly.get("time"), list):
+    if not isinstance(hourly, Mapping) or not isinstance(hourly.get("time"), list):
         logger.warning("%s response did not contain hourly data.", source)
         return empty_frame()
 
@@ -76,42 +82,101 @@ def _combine_frames(
         .reset_index()
     )
     return (
-        combined.loc[:, [TIME_COLUMN, *TARGET_COLUMNS]]
+        combined.loc[:, FRAME_COLUMNS]
         .sort_values(TIME_COLUMN)
         .reset_index(drop=True)
     )
 
 
-def fetch_open_meteo() -> pd.DataFrame:
-    shared_params = {
-        "latitude": LATITUDE,
-        "longitude": LONGITUDE,
-        "forecast_hours": 24,
-        "timezone": "UTC",
-        "timeformat": "iso8601",
-    }
+def _fetch_window(
+    weather_url: str,
+    params: Mapping[str, Any],
+    weather_source: str,
+    air_quality_source: str,
+) -> pd.DataFrame:
     weather_params = {
-        **shared_params,
+        **params,
         "hourly": ",".join(WEATHER_FIELDS),
         "temperature_unit": "celsius",
         "precipitation_unit": "mm",
         "wind_speed_unit": "ms",
     }
     air_quality_params = {
-        **shared_params,
+        **params,
         "hourly": ",".join(AIR_QUALITY_FIELDS),
     }
-
-    weather_payload = get_json("Open-Meteo weather", WEATHER_URL, weather_params)
+    weather_payload = get_json(weather_source, weather_url, weather_params)
     air_quality_payload = get_json(
-        "Open-Meteo air quality",
+        air_quality_source,
         AIR_QUALITY_URL,
         air_quality_params,
     )
-    weather = _hourly_frame(weather_payload, WEATHER_FIELDS, "Open-Meteo weather")
+    weather = _hourly_frame(weather_payload, WEATHER_FIELDS, weather_source)
     air_quality = _hourly_frame(
         air_quality_payload,
         AIR_QUALITY_FIELDS,
-        "Open-Meteo air quality",
+        air_quality_source,
     )
     return _combine_frames(weather, air_quality)
+
+
+def fetch_open_meteo() -> pd.DataFrame:
+    return _fetch_window(
+        WEATHER_URL,
+        {
+            "latitude": LATITUDE,
+            "longitude": LONGITUDE,
+            "forecast_hours": 24,
+            "timezone": "UTC",
+            "timeformat": "iso8601",
+        },
+        "Open-Meteo weather",
+        "Open-Meteo air quality",
+    )
+
+
+def _history_chunks(start_date: date, end_date: date) -> Iterator[tuple[date, date]]:
+    if start_date > end_date:
+        raise ValueError("start_date must be on or before end_date.")
+
+    chunk_start = start_date
+    while chunk_start <= end_date:
+        chunk_end = min(
+            chunk_start + timedelta(days=HISTORY_CHUNK_DAYS - 1),
+            end_date,
+        )
+        yield chunk_start, chunk_end
+        chunk_start = chunk_end + timedelta(days=1)
+
+
+def fetch_open_meteo_history(
+    start_date: date,
+    end_date: date,
+) -> pd.DataFrame:
+    frames = []
+    for chunk_start, chunk_end in _history_chunks(start_date, end_date):
+        frame = _fetch_window(
+            HISTORICAL_WEATHER_URL,
+            {
+                "latitude": LATITUDE,
+                "longitude": LONGITUDE,
+                "start_date": chunk_start.isoformat(),
+                "end_date": chunk_end.isoformat(),
+                "timezone": "UTC",
+                "timeformat": "iso8601",
+            },
+            "Open-Meteo historical weather",
+            "Open-Meteo historical air quality",
+        )
+        if not frame.empty:
+            frames.append(frame)
+
+    if not frames:
+        return empty_frame()
+
+    combined = (
+        pd.concat(frames, ignore_index=True)
+        .groupby(TIME_COLUMN, as_index=False, sort=True)
+        .first()
+    )
+    return combined.loc[:, FRAME_COLUMNS].reset_index(drop=True)

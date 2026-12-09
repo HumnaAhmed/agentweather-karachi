@@ -30,13 +30,13 @@ def test_karachi_configuration():
 
 
 def test_get_secret_reads_environment_variable(monkeypatch):
-    monkeypatch.setenv("OPENWEATHER_API_KEY", "test-value")
+    monkeypatch.setenv("GROQ_API_KEY", "test-value")
 
-    assert get_secret("OPENWEATHER_API_KEY") == "test-value"
+    assert get_secret("GROQ_API_KEY") == "test-value"
 
 
 def test_get_secret_fails_when_missing(monkeypatch):
-    monkeypatch.delenv("AQICN_API_TOKEN", raising=False)
+    monkeypatch.delenv("HOPSWORKS_PROJECT", raising=False)
 
-    with pytest.raises(RuntimeError, match="AQICN_API_TOKEN"):
-        get_secret("AQICN_API_TOKEN")
+    with pytest.raises(RuntimeError, match="HOPSWORKS_PROJECT"):
+        get_secret("HOPSWORKS_PROJECT")

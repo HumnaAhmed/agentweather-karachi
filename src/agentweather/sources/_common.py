@@ -11,14 +11,18 @@ from agentweather.config import TARGET_COLUMNS
 
 logger = logging.getLogger(__name__)
 TIME_COLUMN = "timestamp_utc"
-FRAME_COLUMNS = (TIME_COLUMN, *TARGET_COLUMNS)
+SUPPORT_COLUMNS = ("pm2_5_ug_m3", "pm10_ug_m3")
+FRAME_COLUMNS = (TIME_COLUMN, *TARGET_COLUMNS, *SUPPORT_COLUMNS)
 RETRYABLE_STATUSES = {429, 500, 502, 503, 504}
 
 
 def empty_frame() -> pd.DataFrame:
     data = {
         TIME_COLUMN: pd.Series(dtype="datetime64[ns, UTC]"),
-        **{column: pd.Series(dtype="float64") for column in TARGET_COLUMNS},
+        **{
+            column: pd.Series(dtype="float64")
+            for column in (*TARGET_COLUMNS, *SUPPORT_COLUMNS)
+        },
     }
     return pd.DataFrame(data, columns=FRAME_COLUMNS)
 
@@ -43,7 +47,7 @@ def make_hourly_frame(
         timestamps = pd.to_datetime(times, utc=True, errors="coerce")
 
     frame = pd.DataFrame({TIME_COLUMN: timestamps.floor("h")})
-    for column in TARGET_COLUMNS:
+    for column in (*TARGET_COLUMNS, *SUPPORT_COLUMNS):
         column_values = values.get(column, [None] * len(times))
         frame[column] = pd.to_numeric(column_values, errors="coerce")
 

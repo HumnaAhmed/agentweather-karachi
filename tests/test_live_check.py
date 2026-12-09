@@ -11,18 +11,12 @@ live_check = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(live_check)
 
 
-def test_live_check_skips_missing_keys_without_printing_values(
-    monkeypatch,
-    capsys,
-):
-    monkeypatch.delenv("OPENWEATHER_API_KEY", raising=False)
-    monkeypatch.delenv("AQICN_API_TOKEN", raising=False)
+def test_live_check_prints_only_rows_and_columns(monkeypatch, capsys):
     monkeypatch.setattr(live_check, "fetch_open_meteo", empty_frame)
 
     live_check.main()
 
     output = capsys.readouterr().out
-    assert "OPENWEATHER_API_KEY is not set" in output
-    assert "AQICN_API_TOKEN is not set" in output
     expected_columns = list(empty_frame().columns)
     assert f"Open-Meteo: 0 rows; columns={expected_columns}" in output
+    assert len(output.splitlines()) == 1
