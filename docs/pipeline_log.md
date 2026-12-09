@@ -1,0 +1,24 @@
+# Pipeline log
+
+## Stage 0 - project setup
+
+- Created the `src/agentweather` package, Karachi configuration, target columns,
+  environment-variable helper, pytest test, and GitHub Actions test workflow.
+- Added `.env.example`, README setup steps, and `.gitignore` before any `.env`
+  file existed. This establishes a safe, testable starting point.
+- `uv` was missing, so it was installed with `py -m pip install --user uv`.
+  The first `uv init` option was unsupported; using `--vcs none` completed
+  initialization without reinitializing the existing Git repository.
+
+## Step A1 - Python version
+
+- Pinned the project to Python 3.12 because TensorFlow's install guide lists
+  3.9-3.12. Prophet and Hopsworks PyPI metadata include Python 3.14, but using
+  the TensorFlow guide's narrower supported range avoids its compatibility risk.
+- The TensorFlow PyPI classifiers include 3.14 while its install guide does
+  not; used the install guide as the conservative constraint.
+
+## Step A2 - CI workflow
+
+- Reviewed and kept the existing workflow: it syncs dependencies with uv and
+  runs pytest on pushes and pull requests. No edit was needed.
