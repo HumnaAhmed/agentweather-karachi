@@ -90,3 +90,22 @@
 - Tests use saved sample JSON fixtures. The initial test run caught an
   outdated assertion for the newly requested supporting fields; updating that
   expected field list fixed it. The final suite passed 13 tests.
+
+## Step 1 - Backfill feasibility check
+
+- Added a Karachi backfill check that requests historical weather and air
+  quality in consecutive 14-day ranges, with one second between requests.
+  The published free limits are 600 calls/minute, 5,000/hour, 10,000/day, and
+  300,000/month; the check's maximum planned volume is far below these caps.
+- The runner preserves each attempted range under ignored `data/raw/`, records
+  hourly coverage, per-column missingness and longest gaps, and writes a report
+  even when an endpoint blocks or returns HTTP 429. It tries 6 months, 1 year,
+  then 2 years, stopping at the first failure.
+- Added fixture-suitable tests for date chunking and an HTTP 429 stop. Results
+  and any API limitations observed are recorded in `docs/backfill_report.md`.
+- The live run completed all three ranges without a rate-limit, block, or
+  upgrade response: weather and AQI/UV each returned 17,544 hourly rows for
+  10 December 2024 through 10 December 2026, with no missing values in the
+  requested fields. The first generated report showed unrelated columns as
+  fully missing per endpoint; corrected it to report only fields supplied by
+  each endpoint, using saved CSVs without repeating the API requests.
