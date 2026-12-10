@@ -117,6 +117,7 @@ Plan upgrade needed in an API response: **no**.
 
 - **Verified from docs:** free-tier request limits and two-week multi-call billing threshold (Open-Meteo pricing page).
 - **Verified from docs:** historical APIs require Professional or higher. **Not verified:** this successful unauthenticated run establishes free-tier entitlement.
+- Mentor's written requirements (December 2026) state that UV index and weather history are available at no cost from the Open-Meteo forecast API and Historical Forecast API; this resolves the plan-entitlement question for this project.
 - **Verified by this run:** actual requested date ranges, returned rows, missingness, longest gaps, and whether API responses required a plan upgrade.
 - Plan upgrade indication observed: **no**.
 
