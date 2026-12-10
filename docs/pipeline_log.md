@@ -117,3 +117,13 @@
   verified by the backfill report. No dashboard link was added.
 - Added a focused pytest for these README claims. No implementation problems
   or fixes were needed.
+
+## Step 3 - Time alignment
+
+- Added UTC hourly alignment that removes duplicates (keeping the last input
+  row and logging the count), creates a complete hourly range, and leaves
+  source-missing target values as NaN. Added per-column contiguous gap reports.
+- Added tests for a one-hour value/timestamp, duplicate handling, inserted
+  missing hours, UTC awareness, and the gap-report shape. The first run exposed
+  that pandas floors a timestamp Series via `.dt.floor`; corrected the accessor
+  before rerunning the tests.
