@@ -109,6 +109,10 @@
   requested fields. The first generated report showed unrelated columns as
   fully missing per endpoint; corrected it to report only fields supplied by
   each endpoint, using saved CSVs without repeating the API requests.
+- Final source review confirmed the pricing documentation requires Professional
+  or higher for historical APIs. Added this plan-entitlement caveat and direct
+  documentation links; a successful unauthenticated request is not proof of
+  free-tier entitlement.
 
 ## Step 2 - README and attribution
 

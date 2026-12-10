@@ -8,6 +8,8 @@ Checked on 2026-12-10 for Karachi (24.8607, 67.0011).
 
 The weather history endpoint is the Historical Forecast API; AQI, UV, and particulate data use the same Open-Meteo Air Quality API as the live fetcher. Raw API-derived hourly CSVs are stored under `data/raw/` and are not for commit.
 
+**Verified from the pricing documentation:** historical, climate, ensemble, and satellite radiation APIs require the Professional plan or higher. Although these unauthenticated requests completed without an upgrade response, **not verified:** this run does not establish that a free-tier account is entitled to ongoing historical-API use. Confirm plan terms before scheduling further backfills.
+
 ## Results by attempted range
 
 ### 6 months (2026-06-10 to 2026-12-10)
@@ -114,5 +116,13 @@ Plan upgrade needed in an API response: **no**.
 ## Verification status
 
 - **Verified from docs:** free-tier request limits and two-week multi-call billing threshold (Open-Meteo pricing page).
+- **Verified from docs:** historical APIs require Professional or higher. **Not verified:** this successful unauthenticated run establishes free-tier entitlement.
 - **Verified by this run:** actual requested date ranges, returned rows, missingness, longest gaps, and whether API responses required a plan upgrade.
 - Plan upgrade indication observed: **no**.
+
+## Documentation checked
+
+- [Pricing and API plans](https://open-meteo.com/en/pricing)
+- [Historical Forecast API](https://open-meteo.com/en/docs/historical-forecast-api)
+- [Historical Weather API](https://open-meteo.com/en/docs/historical-weather-api)
+- [Air Quality API](https://open-meteo.com/en/docs/air-quality-api)
