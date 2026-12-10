@@ -142,3 +142,15 @@
   deprecated pandas date accessor. Normalize 360 to 0, measure circular
   distance in the test, and use the supported day-of-year accessor. The
   corrected focused suite passed all 34 cases.
+
+## Step 5 - Data quality report
+
+- Added a reusable before/after quality summary and a script that joins the
+  saved two-year weather and air-quality CSVs, aligns them, imputes by the
+  documented rules, and writes `docs/data_quality.md` without further API calls.
+- The report includes row counts, UTC date range, per-column missing shares
+  before and after, remaining missing rows, and imputed counts. Focused tests
+  validate the report values and reject misaligned inputs. Running it on the
+  saved two-year CSVs produced 17,544 aligned rows from 10 December 2024
+  through 10 December 2026, with no missing or imputed values in the fetched
+  columns and no rows remaining incomplete.
