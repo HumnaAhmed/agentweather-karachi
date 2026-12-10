@@ -1,7 +1,16 @@
 # AgentWeather Karachi
 
 Student project to prepare hourly weather and air-quality forecasts for
-Karachi, Pakistan, using Open-Meteo.
+Karachi, Pakistan, using Open-Meteo as its single data source.
+
+Weather data by [Open-Meteo.com](https://open-meteo.com/en/licence).
+
+Air quality uses the US EPA AQI (`us_aqi`) as returned by Open-Meteo, from 0
+to 500; values are not rescaled.
+
+Data window: hourly weather and air-quality data were verified back to
+10 December 2024 (two years; checked 10 December 2026). See
+`docs/backfill_report.md`.
 
 ## Setup
 

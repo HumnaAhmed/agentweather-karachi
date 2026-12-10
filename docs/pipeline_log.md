@@ -109,3 +109,11 @@
   requested fields. The first generated report showed unrelated columns as
   fully missing per endpoint; corrected it to report only fields supplied by
   each endpoint, using saved CSVs without repeating the API requests.
+
+## Step 2 - README and attribution
+
+- Documented Karachi, Open-Meteo as the sole source, the required linked
+  attribution, the unchanged US EPA AQI 0-500 scale, and the two-year window
+  verified by the backfill report. No dashboard link was added.
+- Added a focused pytest for these README claims. No implementation problems
+  or fixes were needed.
