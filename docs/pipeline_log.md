@@ -127,3 +127,18 @@
   missing hours, UTC awareness, and the gap-report shape. The first run exposed
   that pandas floors a timestamp Series via `.dt.floor`; corrected the accessor
   before rerunning the tests.
+
+## Step 4 - Imputation
+
+- Added per-column bounded-gap fills with boolean imputation indicators,
+  circular wind-direction interpolation, precipitation's zero-only rule, and
+  nighttime UV handling. Documented the strategy and confirmed no requested
+  defaults were changed.
+- Night is derived from calculated solar elevation using UTC timestamps and
+  configured Karachi coordinates because the hourly fetch does not supply
+  sunrise/sunset. Tests cover gaps of 1, 3, and 5 hours, wraparound, flags,
+  precipitation conditions, nighttime UV, and input immutability.
+- The first test run found a floating-point 360-degree wrap boundary and a
+  deprecated pandas date accessor. Normalize 360 to 0, measure circular
+  distance in the test, and use the supported day-of-year accessor. The
+  corrected focused suite passed all 34 cases.
