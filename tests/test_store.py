@@ -1,0 +1,38 @@
+import pytest
+
+from agentweather import store
+
+
+def test_missing_hopsworks_variable_raises_without_exposing_values(monkeypatch):
+    marker = "must-not-appear-in-error"
+    monkeypatch.setenv("HOPSWORKS_PROJECT", "")
+    monkeypatch.setenv("HOPSWORKS_API_KEY", marker)
+
+    with pytest.raises(store.HopsworksConfigurationError) as error:
+        store.login()
+
+    assert "HOPSWORKS_PROJECT" in str(error.value)
+    assert marker not in str(error.value)
+
+
+def test_login_uses_saas_default_when_host_is_unset(monkeypatch):
+    calls = []
+
+    def fake_login(**kwargs):
+        calls.append(kwargs)
+        return "fake-project"
+
+    monkeypatch.setenv("HOPSWORKS_API_KEY", "test-api-key")
+    monkeypatch.setenv("HOPSWORKS_PROJECT", "test-project")
+    monkeypatch.delenv("HOPSWORKS_HOST", raising=False)
+    monkeypatch.setattr(store.hopsworks, "login", fake_login)
+
+    result = store.login()
+
+    assert result == "fake-project"
+    assert calls == [
+        {
+            "project": "test-project",
+            "api_key_value": "test-api-key",
+        }
+    ]

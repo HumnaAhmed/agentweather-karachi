@@ -22,8 +22,10 @@ uv run pytest
 ```
 
 Project configuration and the target columns are in
-`src/agentweather/config.py`. Hopsworks and Groq secret names are listed in
-`.env.example`; Open-Meteo does not need an API key for the public endpoint.
+`src/agentweather/config.py`. Hopsworks requires the environment variables
+`HOPSWORKS_API_KEY` and `HOPSWORKS_PROJECT`; `HOPSWORKS_HOST` is an optional
+override for a custom instance. Groq uses `GROQ_API_KEY`. Open-Meteo does not
+need an API key for the public endpoint.
 
 ## Live source check
 

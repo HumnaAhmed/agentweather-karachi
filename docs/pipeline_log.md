@@ -161,21 +161,34 @@
 
 ## Step 0b - Precipitation probability check
 
-- Summarized `precip_prob` in the saved two-year weather CSV, including its
-  distribution, precipitation-conditioned means, and monthly means. The
-  column is sparse but varied and informative in this sample, so work can
-  continue.
-- Checked the official Historical Forecast API docs. They list precipitation
-  probability as an hourly variable but do not identify the model supplying
-  it to this project's Best Match request or specify whether missing values
-  may be model-specific or derived. Recorded that provenance limitation in
+- Rechecked the saved two-year weather CSV: `precip_prob` has 100 distinct
+  values, a 2.6806 mean, 85.23% zeros, and mean values of 20.4621 and 1.3129
+  for hours with positive and zero `precip_mm`, respectively. The series is
+  sparse but varied and informative; the full distributions are in
   `docs/precip_prob_check.md`.
+- The Open-Meteo Historical Forecast docs list precipitation probability but
+  do not identify its source model for Best Match or specify whether gaps are
+  missing or derived. That provenance remains unverified.
 
 ## Step 1 - Features and targets
 
-- Added UTC calendar/cyclic hour features, trailing differences and rolling
-  statistics, a 24-hour target lag, and 24-hour-ahead targets for all eight
-  configured targets. The final 24 rows are retained and marked as forecast
-  rows; short-history feature values remain missing.
-- Added focused tests for future leakage, target alignment, forecast-row
-  marking, and early-history NaNs. See `docs/features.md` for the conventions.
+- The committed feature builder adds calendar/time features, causal rolling
+  features, differences, 24-hour lags, and 24-hour-ahead targets. The final
+  24 rows remain present with missing targets and are marked as forecast rows.
+- Restored and ran the focused implementation's suite as part of the full
+  project test run: 64 tests passed. Conventions are documented in
+  `docs/features.md`.
+
+## Step 2 - Hopsworks connection
+
+- Added dotenv loading for local credentials and made `HOPSWORKS_HOST`
+  optional. Hopsworks Python 5.2.5 accepts the required project and API key
+  arguments without a host; the official API docs describe this as the SaaS
+  default. A custom host is passed with port 443 only when configured.
+- The official pricing page confirms that Free includes one project, Feature
+  Store, and Model Registry. It does not publish quantitative storage, feature
+  group-count, request-rate, or registry limits; those details remain
+  unverified.
+- Added network-free tests for safe missing-variable errors and calling login
+  without a host. The connection check succeeded and reported project
+  `agentweather2005` with no existing feature groups.
