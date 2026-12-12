@@ -228,7 +228,7 @@
   `JobExecutionException`. Hopsworks reported `LOGS_UNAVAILABLE` for the
   failed execution; live ingestion persistence is not verified.
 
-## Step 6 - Hourly GitHub Action (run pending)
+## Step 6 - Hourly GitHub Action
 
 - Added an hourly schedule at minute 7 UTC, manual dispatch, Python 3.12 via
   uv, locked dependency sync, a 30-minute timeout, and a non-overlapping
@@ -238,5 +238,13 @@
   two; the host is optional because the Hopsworks SDK defaults to its SaaS
   serverless endpoint.
 - README now documents Karachi, the Open-Meteo weather and air-quality
-  sources, and the schedule. The manual run result will be recorded after
-  dispatch.
+  sources, and the schedule.
+- The first manual run (GitHub Actions run `49012011090`) failed at
+  `uv run --locked python -m agentweather.ingest`. Open-Meteo returned a
+  complete batch of 48 rows per group, but the Hopsworks observations upsert
+  failed (`ProjectException` in Actions; `JobExecutionException` in a local
+  follow-up). The Hopsworks job-log endpoint did not provide logs, so the
+  server-side failure cause could not be determined or repaired.
+- Read-back after the failure showed 17,544 rows in each group, both ending
+  at 10 December 2026 23:00 UTC. No partial ingestion was visible. The
+  scheduled ingestion write and repeat-run behavior remain unverified.
