@@ -227,3 +227,16 @@
   failed during the Hopsworks offline materialization job with
   `JobExecutionException`. Hopsworks reported `LOGS_UNAVAILABLE` for the
   failed execution; live ingestion persistence is not verified.
+
+## Step 6 - Hourly GitHub Action (run pending)
+
+- Added an hourly schedule at minute 7 UTC, manual dispatch, Python 3.12 via
+  uv, locked dependency sync, a 30-minute timeout, and a non-overlapping
+  concurrency group. The workflow does not write commits back to the repo.
+- `gh secret list` showed the names `HOPSWORKS_API_KEY`,
+  `HOPSWORKS_PROJECT`, and `HOPSWORKS_HOST`. The workflow passes the first
+  two; the host is optional because the Hopsworks SDK defaults to its SaaS
+  serverless endpoint.
+- README now documents Karachi, the Open-Meteo weather and air-quality
+  sources, and the schedule. The manual run result will be recorded after
+  dispatch.

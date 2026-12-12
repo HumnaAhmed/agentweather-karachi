@@ -31,3 +31,12 @@ need an API key for the public endpoint.
 
 Run `uv run python scripts/live_check.py` to make one Open-Meteo fetcher call.
 It prints the row count and column names only.
+
+## Hourly ingestion
+
+The GitHub Action runs hourly at minute 7 UTC and can also be started manually.
+It ingests Karachi hourly weather and air-quality data from the Open-Meteo
+[Forecast API](https://open-meteo.com/en/docs) and
+[Air Quality API](https://open-meteo.com/en/docs/air-quality-api). Hopsworks
+uses the SaaS default host unless the optional `HOPSWORKS_HOST` override is
+configured.
