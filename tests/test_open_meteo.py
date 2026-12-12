@@ -49,6 +49,25 @@ def test_open_meteo_combines_weather_and_air_quality(monkeypatch):
     assert requests[1][1]["hourly"] == "us_aqi,uv_index,pm2_5,pm10"
 
 
+def test_open_meteo_recent_requests_three_past_days(monkeypatch):
+    weather = read_fixture("open_meteo_weather.json")
+    air_quality = read_fixture("open_meteo_air_quality.json")
+    requests = []
+
+    def fake_get_json(source, url, params):
+        requests.append(params)
+        return weather if url == open_meteo.WEATHER_URL else air_quality
+
+    monkeypatch.setattr(open_meteo, "get_json", fake_get_json)
+
+    frame = open_meteo.fetch_open_meteo_recent()
+
+    assert len(frame) == 2
+    assert all(params["past_days"] == 3 for params in requests)
+    assert all(params["forecast_days"] == 1 for params in requests)
+    assert all(params["timezone"] == "UTC" for params in requests)
+
+
 def test_open_meteo_keeps_weather_when_air_quality_fails(monkeypatch):
     weather = read_fixture("open_meteo_weather.json")
 

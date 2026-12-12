@@ -213,3 +213,17 @@
 - Added a 24-hour lag baseline with an 80/20 chronological split, regression
   metrics, and circular wind-direction errors. Metrics are generated from the
   saved two-year data and recorded in `docs/baseline.md`.
+
+## Step 5 - Hourly ingestion
+
+- Added a live Open-Meteo request for three past days and one forecast day.
+  The live source returned 96 UTC hours with complete target values; ingestion
+  clips future hours, uses 72 hours for feature history, and upserts the latest
+  48 rows.
+- Fixture-backed tests with fake feature groups cover clean timestamp
+  alignment, documented imputation of a missing hour, repeated upserts without
+  duplicates, and a source failure retrying twice before returning non-zero.
+- `python -m agentweather.ingest` aligned and imputed its live batch, then
+  failed during the Hopsworks offline materialization job with
+  `JobExecutionException`. Hopsworks reported `LOGS_UNAVAILABLE` for the
+  failed execution; live ingestion persistence is not verified.

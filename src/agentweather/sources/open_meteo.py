@@ -135,6 +135,22 @@ def fetch_open_meteo() -> pd.DataFrame:
     )
 
 
+def fetch_open_meteo_recent() -> pd.DataFrame:
+    return _fetch_window(
+        WEATHER_URL,
+        {
+            "latitude": LATITUDE,
+            "longitude": LONGITUDE,
+            "past_days": 3,
+            "forecast_days": 1,
+            "timezone": "UTC",
+            "timeformat": "iso8601",
+        },
+        "Open-Meteo recent weather",
+        "Open-Meteo recent air quality",
+    )
+
+
 def _history_chunks(start_date: date, end_date: date) -> Iterator[tuple[date, date]]:
     if start_date > end_date:
         raise ValueError("start_date must be on or before end_date.")
