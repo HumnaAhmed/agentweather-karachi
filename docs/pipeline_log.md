@@ -207,3 +207,9 @@
   group. The repeated upsert operation is therefore not confirmed end-to-end.
 - Added network-free row-preparation and upsert-option tests. The schema is
   documented in `docs/feature_store.md`.
+
+## Step 4 - Naive baseline
+
+- Added a 24-hour lag baseline with an 80/20 chronological split, regression
+  metrics, and circular wind-direction errors. Metrics are generated from the
+  saved two-year data and recorded in `docs/baseline.md`.
