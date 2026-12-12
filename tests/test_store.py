@@ -36,3 +36,27 @@ def test_login_uses_saas_default_when_host_is_unset(monkeypatch):
             "api_key_value": "test-api-key",
         }
     ]
+
+
+def test_login_passes_custom_host_and_port_when_configured(monkeypatch):
+    calls = []
+
+    def fake_login(**kwargs):
+        calls.append(kwargs)
+        return "fake-project"
+
+    monkeypatch.setenv("HOPSWORKS_API_KEY", "test-api-key")
+    monkeypatch.setenv("HOPSWORKS_PROJECT", "test-project")
+    monkeypatch.setenv("HOPSWORKS_HOST", "custom.example.test")
+    monkeypatch.setattr(store.hopsworks, "login", fake_login)
+
+    store.login()
+
+    assert calls == [
+        {
+            "host": "custom.example.test",
+            "port": 443,
+            "project": "test-project",
+            "api_key_value": "test-api-key",
+        }
+    ]

@@ -192,3 +192,18 @@
 - Added network-free tests for safe missing-variable errors and calling login
   without a host. The connection check succeeded and reported project
   `agentweather2005` with no existing feature groups.
+
+## Step 3 - Feature groups and upload
+
+- Added two offline, Hudi-backed groups keyed by UTC `timestamp_utc`, with
+  city metadata. The upload uses the Hopsworks Python streaming API and
+  explicit `upsert`; the official guide documents updating existing rows with
+  the same primary key.
+- The first two-year upload read back 17,544 rows in each group, with no
+  duplicate timestamps and matching representative rows. A subsequent
+  same-data upsert failed in a Hopsworks materialization job
+  (`JobExecutionException`); the job log endpoint reported logs unavailable.
+  A later read still showed 17,544 rows and no duplicate timestamps in each
+  group. The repeated upsert operation is therefore not confirmed end-to-end.
+- Added network-free row-preparation and upsert-option tests. The schema is
+  documented in `docs/feature_store.md`.
