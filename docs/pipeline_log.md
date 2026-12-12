@@ -170,3 +170,12 @@
   it to this project's Best Match request or specify whether missing values
   may be model-specific or derived. Recorded that provenance limitation in
   `docs/precip_prob_check.md`.
+
+## Step 1 - Features and targets
+
+- Added UTC calendar/cyclic hour features, trailing differences and rolling
+  statistics, a 24-hour target lag, and 24-hour-ahead targets for all eight
+  configured targets. The final 24 rows are retained and marked as forecast
+  rows; short-history feature values remain missing.
+- Added focused tests for future leakage, target alignment, forecast-row
+  marking, and early-history NaNs. See `docs/features.md` for the conventions.
