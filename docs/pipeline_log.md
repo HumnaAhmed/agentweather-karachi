@@ -158,3 +158,15 @@
   saved two-year CSVs produced 17,544 aligned rows from 10 December 2024
   through 10 December 2026, with no missing or imputed values in the fetched
   columns and no rows remaining incomplete.
+
+## Step 0b - Precipitation probability check
+
+- Summarized `precip_prob` in the saved two-year weather CSV, including its
+  distribution, precipitation-conditioned means, and monthly means. The
+  column is sparse but varied and informative in this sample, so work can
+  continue.
+- Checked the official Historical Forecast API docs. They list precipitation
+  probability as an hourly variable but do not identify the model supplying
+  it to this project's Best Match request or specify whether missing values
+  may be model-specific or derived. Recorded that provenance limitation in
+  `docs/precip_prob_check.md`.
