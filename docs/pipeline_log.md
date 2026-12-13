@@ -347,3 +347,10 @@
 - Hours of day, months and days are Karachi local time. After a visual check,
   wet-hour intensity was changed to fixed bands and wind-direction cycles to
   points, because a log histogram and a line across north were misleading.
+
+## EDA findings (13 December 2026)
+
+- Added `docs/eda_findings.md`: findings per metric, cross-metric results and
+  modelling implications, written from `docs/eda/results.json`, with
+  interpretation marked. A script compared the quoted numbers with the results
+  and `docs/baseline.md`; only dates and the 168-hour lag label did not match.
