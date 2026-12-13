@@ -248,3 +248,12 @@
 - Read-back after the failure showed 17,544 rows in each group, both ending
   at 10 December 2026 23:00 UTC. No partial ingestion was visible. The
   scheduled ingestion write and repeat-run behavior remain unverified.
+
+## CI fix - test import path (13 December 2026)
+
+- The `tests` workflow failed: `uv run --locked pytest` could not import the
+  `scripts` package (`No module named 'scripts'`), while `python -m pytest`
+  passed because `-m` puts the working directory on the import path.
+- Set `pythonpath = ["."]` and `testpaths = ["tests"]` under
+  `[tool.pytest.ini_options]`. Verified with `uv run --locked pytest` in a
+  fresh local clone: 78 tests passed.
