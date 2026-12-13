@@ -1,10 +1,20 @@
 # Hopsworks feature-store schema
 
-The project writes two version-1 offline feature groups in Hudi format, using
-Hopsworks' Python streaming-write API. Both use the UTC hourly `timestamp_utc`
-as the primary key and event-time column, with `city="Karachi"` on every row.
-Inserts use Hopsworks' `upsert` operation so reprocessing an hour replaces
-its row rather than adding a duplicate.
+The project writes two version-2 offline feature groups in Hudi format, using
+Hopsworks' Python streaming-write API. Both use `ts_epoch` (bigint, UTC epoch
+seconds of `timestamp_utc`) as the primary key, event-time column, and Hudi
+precombine key. `timestamp_utc` is an ordinary timestamp column, and every row
+has `city="Karachi"`. Inserts use Hopsworks' `upsert` operation so
+reprocessing an hour replaces its row rather than adding a duplicate.
+
+`store.to_stored_schema` derives `ts_epoch` and casts every outgoing frame to
+the group's stored column types and order before an insert. `wind_dir` is
+stored as bigint, so interpolated directions are rounded to whole degrees.
+
+Version 1 of both groups is keyed on `timestamp_utc`. It is kept unchanged and
+is no longer written: any upsert that had to merge an existing row failed with
+a `ClassCastException` on the timestamp ordering field (see
+`docs/pipeline_log.md`).
 Hopsworks documents that an existing row with the same primary key is updated
 on offline writes. See the [Feature Group creation guide](https://docs.hopsworks.ai/latest/user_guides/fs/feature_group/create/).
 

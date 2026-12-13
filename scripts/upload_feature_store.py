@@ -12,9 +12,11 @@ from agentweather.features import build_features
 from agentweather.imputation import impute_missing
 from agentweather.sources._common import TIME_COLUMN
 from agentweather.store import (
+    EPOCH_COLUMN,
     get_or_create_feature_groups,
     login,
     prepare_feature_group_rows,
+    to_stored_schema,
     upsert_rows,
 )
 
@@ -50,7 +52,7 @@ def verify_readback(expected: pd.DataFrame, actual: pd.DataFrame) -> int:
         raise ValueError(
             f"Read-back row count {len(actual)} does not match {len(expected)}."
         )
-    duplicate_count = int(actual[TIME_COLUMN].duplicated().sum())
+    duplicate_count = int(actual[EPOCH_COLUMN].duplicated().sum())
     if duplicate_count:
         raise ValueError(f"Read-back contains {duplicate_count} duplicate timestamps.")
 
@@ -81,6 +83,8 @@ def main() -> int:
             observation_group, feature_group = get_or_create_feature_groups(
                 project.get_feature_store()
             )
+            observations = to_stored_schema(observations, observation_group.features)
+            features = to_stored_schema(features, feature_group.features)
             upsert_rows(observation_group, observations)
             upsert_rows(feature_group, features)
             observation_readback = observation_group.read(dataframe_type="pandas")

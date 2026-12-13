@@ -15,5 +15,9 @@ Source requests are attempted twice. The run fails with a non-zero status if
 it cannot obtain 72 hours of complete required target values after imputation,
 or if required rolling/lag features remain incomplete. It does not write
 half-empty rows. Successful runs log the rows written per group, imputed
-values in the batch, and elapsed seconds. Both groups use the same UTC hour
-key and `upsert`, so repeated runs replace existing hours.
+values in the batch, and elapsed seconds. Both version-2 groups use the same
+`ts_epoch` key and `upsert`, so repeated runs replace existing hours. See
+`docs/feature_store.md` for the schema.
+
+Each run writes only the latest 48 hours. If runs are missed for longer than
+that, the hours in between are not filled automatically.

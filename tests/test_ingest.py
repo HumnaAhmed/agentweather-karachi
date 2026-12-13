@@ -13,6 +13,8 @@ FIXTURES = Path(__file__).parent / "fixtures"
 
 
 class FakeFeatureGroup:
+    features = []
+
     def __init__(self):
         self.rows = {}
 

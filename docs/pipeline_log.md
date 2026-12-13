@@ -257,3 +257,31 @@
 - Set `pythonpath = ["."]` and `testpaths = ["tests"]` under
   `[tool.pytest.ini_options]`. Verified with `uv run --locked pytest` in a
   fresh local clone: 78 tests passed.
+
+## Upsert failure: root cause and fix (13 December 2026)
+
+- Root cause, from the stderr log of the failed
+  `karachi_observations_1_offline_fg_materialization` executions: every one
+  ended with `java.lang.ClassCastException: java.time.Instant cannot be cast to
+  java.lang.Long`, thrown in Hudi's `EventTimeRecordMerger` while handling an
+  update (Hudi 1.2.0.2.0 bundle, Spark 4.1.3). Version 1 used the timestamp
+  column `timestamp_utc` as record key and ordering field. Inserts of new rows
+  worked; any write that had to merge an existing row failed.
+- Verified: Hopsworks documents `timestamp`, `date` and `bigint` as event-time
+  types. Client 5.2.5 uses `hudi_precombine_key`, or else the first primary
+  key, as the Hudi ordering field. Not documented: how event time maps to the
+  ordering field, and which types offline primary keys may have.
+- Fix: version 2 of both groups with the same columns plus bigint `ts_epoch`
+  as primary key, event time and precombine key. `store.to_stored_schema`
+  derives it and casts each outgoing frame to the stored schema. Version 1 was
+  not modified or deleted.
+- Verification: inserting 24 rows succeeded, and upserting the same 24 rows
+  again succeeded (commit: 0 inserted, 24 updated). The two-year upload read
+  back 17,544 rows per group with no duplicates. Two local ingestion runs then
+  succeeded: the first inserted 48 rows, the second updated the same 48. Both
+  groups held 17,592 rows, no duplicate `ts_epoch` or `timestamp_utc`, newest
+  13 December 2026 16:00 UTC. All materialization executions for version 2
+  finished `SUCCEEDED`.
+- Known gap: 11 December 00:00 to 16:00 UTC is in neither the backfill CSVs nor
+  the 48-hour ingestion window, so those 17 hours are missing from version 2.
+  Targets for the last 24 backfill rows are also still empty.
