@@ -285,3 +285,14 @@
 - Known gap: 11 December 00:00 to 16:00 UTC is in neither the backfill CSVs nor
   the 48-hour ingestion window, so those 17 hours are missing from version 2.
   Targets for the last 24 backfill rows are also still empty.
+
+## Scheduled ingestion run after the fix (13 December 2026)
+
+- Manual run `49137427631` of the ingest workflow failed. Open-Meteo returned
+  48 rows per group; login then raised `ProjectException` within a second,
+  before any write.
+- Client 5.2.5 raises this when the project lookup by name is rejected. Local
+  runs with the same code and default host succeed, so a mismatch in the
+  repository secret `HOPSWORKS_PROJECT` or `HOPSWORKS_API_KEY` is the likely
+  cause. This is not verified: secret values cannot be read back.
+- The workflow is disabled again until this is resolved.
