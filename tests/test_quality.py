@@ -39,3 +39,25 @@ def test_quality_report_rejects_misaligned_timestamps():
 
     with pytest.raises(ValueError, match="identical aligned timestamps"):
         quality_report(before, after)
+
+
+def test_rerunning_the_report_keeps_the_continuity_section(tmp_path):
+    from agentweather.sources import open_meteo
+    from scripts.data_quality import run_data_quality
+
+    times = pd.date_range("2026-01-01", periods=30, freq="h", tz="UTC")
+    for name, fields in (
+        ("weather", open_meteo.WEATHER_FIELDS),
+        ("air_quality", open_meteo.AIR_QUALITY_FIELDS),
+    ):
+        frame = pd.DataFrame({"timestamp_utc": times})
+        for column in fields.values():
+            frame[column] = 1.0
+        frame.to_csv(tmp_path / f"karachi_{name}_2_years.csv", index=False)
+    report_path = tmp_path / "report.md"
+    report_path.write_text("old\n\n## Feature store continuity\n\nkept\n", encoding="utf-8")
+
+    report = run_data_quality(tmp_path, report_path)
+
+    assert report.endswith("## Feature store continuity\n\nkept\n")
+    assert "old" not in report

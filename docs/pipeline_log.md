@@ -310,3 +310,21 @@
 - The earlier failed runs had already connected to the default
   `eu-west.cloud.hopsworks.ai:443`, the same address as local runs, so the
   missing host is unlikely to have caused them.
+
+## First successful workflow run (13 December 2026)
+
+- After the secrets were set again, manual run `49138668655` succeeded in
+  5 minutes and both groups had no duplicates. No scheduled run had been
+  checked at that point.
+
+## Data gap fill (13 December 2026)
+
+- Added `scripts/check_continuity.py`. It found 17 missing hours (11 December
+  00:00 to 16:00 UTC) in both groups and 24 rows (10 December) with empty
+  targets and a stale forecast flag.
+- The first version of the check also reported 47 mismatched targets. All were
+  wind directions stored as 0 with a target of 360, so the check now compares
+  directions on the circle.
+- Added `scripts/backfill_gap.py`, which only widens the hourly run's window.
+  Run from 9 December, it wrote 114 rows per group. The re-run check found no
+  missing hours, duplicates, empty targets or stale targets (17,610 rows).

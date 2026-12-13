@@ -135,13 +135,13 @@ def fetch_open_meteo() -> pd.DataFrame:
     )
 
 
-def fetch_open_meteo_recent() -> pd.DataFrame:
+def fetch_open_meteo_recent(past_days: int = 3) -> pd.DataFrame:
     return _fetch_window(
         WEATHER_URL,
         {
             "latitude": LATITUDE,
             "longitude": LONGITUDE,
-            "past_days": 3,
+            "past_days": past_days,
             "forecast_days": 1,
             "timezone": "UTC",
             "timeformat": "iso8601",

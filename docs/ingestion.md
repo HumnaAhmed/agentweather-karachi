@@ -22,4 +22,6 @@ values in the batch, and elapsed seconds. Both version-2 groups use the same
 `docs/feature_store.md` for the schema.
 
 Each run writes only the latest 48 hours. If runs are missed for longer than
-that, the hours in between are not filled automatically.
+that, the hours in between are not filled automatically. Find them with
+`python scripts/check_continuity.py` and rewrite from a UTC date with
+`python scripts/backfill_gap.py YYYY-MM-DD`.

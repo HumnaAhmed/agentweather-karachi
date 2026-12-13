@@ -12,6 +12,8 @@ from agentweather.sources._common import TIME_COLUMN
 ROOT = Path(__file__).resolve().parents[1]
 RAW_DIR = ROOT / "data" / "raw"
 REPORT_PATH = ROOT / "docs" / "data_quality.md"
+# Written by hand from scripts/check_continuity.py output; kept on regeneration.
+CONTINUITY_HEADING = "## Feature store continuity"
 
 
 def run_data_quality(
@@ -35,6 +37,12 @@ def run_data_quality(
     imputed = impute_missing(aligned)
     report = quality_report(aligned, imputed)
     report_path.parent.mkdir(parents=True, exist_ok=True)
+    if report_path.exists():
+        _, heading, section = report_path.read_text(encoding="utf-8").partition(
+            CONTINUITY_HEADING
+        )
+        if heading:
+            report = f"{report.rstrip()}\n\n{heading}{section}"
     report_path.write_text(report, encoding="utf-8")
     return report
 

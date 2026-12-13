@@ -161,3 +161,15 @@ def upsert_rows(feature_group, frame: pd.DataFrame) -> None:
         operation="upsert",
         wait=True,
     )
+
+
+def read_groups() -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Read both current feature groups, sorted by time with UTC timestamps."""
+    feature_store = login().get_feature_store()
+    frames = []
+    for name in (OBSERVATIONS_GROUP, FEATURES_GROUP):
+        group = feature_store.get_feature_group(name, version=FEATURE_GROUP_VERSION)
+        frame = group.read(dataframe_type="pandas")
+        frame[TIME_COLUMN] = pd.to_datetime(frame[TIME_COLUMN], utc=True)
+        frames.append(frame.sort_values(TIME_COLUMN).reset_index(drop=True))
+    return frames[0], frames[1]

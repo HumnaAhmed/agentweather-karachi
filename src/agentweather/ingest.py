@@ -35,6 +35,8 @@ class IngestionError(RuntimeError):
 def prepare_ingestion_batch(
     source_frame: pd.DataFrame,
     now: datetime | pd.Timestamp,
+    history_hours: int = HISTORY_HOURS,
+    upsert_hours: int = UPSERT_HOURS,
 ) -> tuple[pd.DataFrame, pd.DataFrame, int]:
     if source_frame.empty:
         raise IngestionError("Open-Meteo returned no hourly rows.")
@@ -47,13 +49,13 @@ def prepare_ingestion_batch(
         current_hour = current_hour.tz_convert("UTC")
     current_hour = current_hour.floor("h")
     aligned = aligned.loc[aligned[TIME_COLUMN] <= current_hour]
-    if len(aligned) < HISTORY_HOURS:
+    if len(aligned) < history_hours:
         raise IngestionError(
             f"Open-Meteo returned only {len(aligned)} past hours; "
-            f"{HISTORY_HOURS} are required."
+            f"{history_hours} are required."
         )
 
-    history = aligned.tail(HISTORY_HOURS).reset_index(drop=True)
+    history = aligned.tail(history_hours).reset_index(drop=True)
     imputed = impute_missing(history)
     required_columns = (*TARGET_COLUMNS, *SUPPORT_COLUMNS)
     missing_columns = [
@@ -68,7 +70,7 @@ def prepare_ingestion_batch(
         )
 
     feature_frame = build_features(imputed)
-    recent_features = feature_frame.tail(UPSERT_HOURS).copy()
+    recent_features = feature_frame.tail(upsert_hours).copy()
     derived_columns = [
         column
         for column in feature_frame.columns
@@ -81,7 +83,7 @@ def prepare_ingestion_batch(
             "Recent feature rows are incomplete after rolling and lag calculations."
         )
 
-    recent_observations = imputed.tail(UPSERT_HOURS).copy()
+    recent_observations = imputed.tail(upsert_hours).copy()
     forecast_rows = recent_features["is_forecast_row"]
     target_columns = [f"target_{column}" for column in TARGET_COLUMNS]
     if recent_features.loc[forecast_rows, target_columns].notna().any().any():
@@ -106,11 +108,15 @@ def _fetch_batch(
     fetcher: Callable[[], pd.DataFrame],
     now: datetime | pd.Timestamp,
     sleep: Callable[[float], None],
+    history_hours: int,
+    upsert_hours: int,
 ) -> tuple[pd.DataFrame, pd.DataFrame, int]:
     last_error: IngestionError | None = None
     for attempt in range(1, SOURCE_ATTEMPTS + 1):
         try:
-            return prepare_ingestion_batch(fetcher(), now)
+            return prepare_ingestion_batch(
+                fetcher(), now, history_hours, upsert_hours
+            )
         except (IngestionError, requests.RequestException) as error:
             last_error = (
                 error
@@ -141,12 +147,16 @@ def run_ingestion(
     feature_groups: tuple[object, object] | None = None,
     now: datetime | pd.Timestamp | None = None,
     sleep: Callable[[float], None] = time.sleep,
+    history_hours: int = HISTORY_HOURS,
+    upsert_hours: int = UPSERT_HOURS,
 ) -> None:
     started = time.perf_counter()
     fetcher = fetcher or open_meteo.fetch_open_meteo_recent
     now = now or datetime.now(timezone.utc)
     try:
-        observations, features, imputed_count = _fetch_batch(fetcher, now, sleep)
+        observations, features, imputed_count = _fetch_batch(
+            fetcher, now, sleep, history_hours, upsert_hours
+        )
     except IngestionError:
         logger.error(
             "Ingestion failed before write: rows_per_group=0, imputed_values=0, "
