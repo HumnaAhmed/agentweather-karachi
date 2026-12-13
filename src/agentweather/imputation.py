@@ -50,7 +50,7 @@ def _short_gap_interpolation(
     return result, fill
 
 
-def _night_hours(frame: pd.DataFrame) -> np.ndarray:
+def night_hours(frame: pd.DataFrame) -> np.ndarray:
     timestamps = pd.to_datetime(frame[TIME_COLUMN], utc=True)
     day_of_year = timestamps.dt.day_of_year.to_numpy(dtype=float)
     hour = (
@@ -167,7 +167,7 @@ def impute_missing(frame: pd.DataFrame) -> pd.DataFrame:
 
     if "uv_index" in result.columns:
         ultraviolet = pd.to_numeric(result["uv_index"], errors="coerce").copy()
-        night = _night_hours(result)
+        night = night_hours(result)
         night_fill = ultraviolet.isna().to_numpy() & night
         ultraviolet.iloc[night_fill] = 0.0
         daytime, daytime_fill = _short_gap_interpolation(ultraviolet, 3)

@@ -328,3 +328,13 @@
 - Added `scripts/backfill_gap.py`, which only widens the hourly run's window.
   Run from 9 December, it wrote 114 rows per group. The re-run check found no
   missing hours, duplicates, empty targets or stale targets (17,610 rows).
+
+## EDA functions (13 December 2026)
+
+- Added `matplotlib` and `statsmodels` with `uv add`, and analysis functions in
+  `src/agentweather/eda.py` with tests on small synthetic frames. Renamed the
+  imputation night test to `night_hours` so the UV analysis can reuse it.
+- Category bounds come from AirNow (AQI) and Canada.ca (UV names and ranges,
+  a scale it credits to WHO). WHO's own guide refused the fetch with HTTP 403.
+  Neither source says how to round decimals; values are rounded to whole
+  numbers before binning.
