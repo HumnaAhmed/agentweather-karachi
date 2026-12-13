@@ -338,3 +338,12 @@
   a scale it credits to WHO). WHO's own guide refused the fetch with HTTP 403.
   Neither source says how to round decimals; values are rounded to whole
   numbers before binning.
+
+## EDA run (13 December 2026)
+
+- Added `scripts/run_eda.py`. It reads the version-2 observations group and
+  writes 33 figures and `results.json` under `docs/eda/`. This run used 17,610
+  rows, 10 December 2024 00:00 to 13 December 2026 17:00 UTC.
+- Hours of day, months and days are Karachi local time. After a visual check,
+  wet-hour intensity was changed to fixed bands and wind-direction cycles to
+  points, because a log histogram and a line across north were misleading.
