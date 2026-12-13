@@ -296,3 +296,8 @@
   repository secret `HOPSWORKS_PROJECT` or `HOPSWORKS_API_KEY` is the likely
   cause. This is not verified: secret values cannot be read back.
 - The workflow is disabled again until this is resolved.
+- Follow-up: set `HOPSWORKS_PROJECT` to the project name used locally and ran
+  the workflow once more (run `49137848959`). It failed with the same
+  `ProjectException`, so the project name alone was not the cause. The
+  `HOPSWORKS_API_KEY` secret is the next suspect (not verified). The workflow
+  is disabled again.
