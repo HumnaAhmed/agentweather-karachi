@@ -1,6 +1,8 @@
 # Hourly ingestion
 
-Run the pipeline with `python -m agentweather.ingest`. It requests three past
+Run the pipeline with `python -m agentweather.ingest`. It reads
+`HOPSWORKS_API_KEY`, `HOPSWORKS_PROJECT` and, optionally, `HOPSWORKS_HOST`
+(port 443); the hourly workflow passes all three from repository secrets. It requests three past
 days and one forecast hour from Open-Meteo's live weather and air-quality
 endpoints, aligns all rows to UTC hours, and discards future forecast
 timestamps. The latest 72 past hours are imputed using

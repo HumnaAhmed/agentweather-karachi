@@ -301,3 +301,12 @@
   `ProjectException`, so the project name alone was not the cause. The
   `HOPSWORKS_API_KEY` secret is the next suspect (not verified). The workflow
   is disabled again.
+
+## Workflow host setting (13 December 2026)
+
+- The three Hopsworks repository secrets were set again from the local
+  environment. The ingest workflow now passes `HOPSWORKS_HOST`, and `login`
+  drops an empty value, which the client would otherwise read as a host.
+- The earlier failed runs had already connected to the default
+  `eu-west.cloud.hopsworks.ai:443`, the same address as local runs, so the
+  missing host is unlikely to have caused them.

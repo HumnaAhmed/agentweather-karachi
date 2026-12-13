@@ -41,7 +41,10 @@ def login():
 
     project = os.environ["HOPSWORKS_PROJECT"]
     api_key = os.environ["HOPSWORKS_API_KEY"]
-    host = os.environ.get("HOPSWORKS_HOST")
+    host = os.environ.get("HOPSWORKS_HOST", "").strip()
+    if not host:
+        # An unset GitHub secret arrives as "", which the client would still read.
+        os.environ.pop("HOPSWORKS_HOST", None)
     if host:
         return hopsworks.login(
             host=host,
