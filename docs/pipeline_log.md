@@ -384,3 +384,21 @@
 - Several chosen settings sit at the edge of the tried values (Ridge alpha 0.1
   or 1000, Random Forest `min_samples_leaf` 20), so a wider search may help.
 
+## Hourly schedule investigation (14 December 2026, UTC)
+
+- `gh run list --workflow ingest.yml` showed one scheduled run after the first
+  successful run (13 December 17:10): run 49237487830 at 14 December 07:42,
+  which succeeded. The cron line `7 * * * *` had 26 slots from 13 December
+  18:07 to 14 December 19:07. The list held two scheduled runs in total; the
+  other (13 December 07:56) failed before the secrets fix.
+- Manual run 49375047062 (14 December 19:38) failed. The Hopsworks job
+  `karachi_observations_2_offline_fg_materialization` (execution 325114) raised
+  `ArrayIndexOutOfBoundsException` while writing Hudi metadata. The cause is
+  unknown.
+- One further manual run, 49376048146 (19:43), succeeded.
+  `scripts/check_continuity.py` at 19:50 then showed 17,636 rows per group,
+  newest 19:00, with no missing hours, duplicate timestamps, empty targets
+  older than 24 hours or stale targets.
+- Commit e4ddae9 replaced the cron line with two entries, minutes 17 and 47.
+  `cancel-in-progress` is false and was not changed.
+- Result of the cron change: not yet known, to be checked after 24 hours.
