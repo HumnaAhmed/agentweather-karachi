@@ -73,3 +73,14 @@ def test_login_ignores_an_empty_host(monkeypatch):
 
     assert calls == [{"project": "test-project", "api_key_value": "test-api-key"}]
     assert "HOPSWORKS_HOST" not in store.os.environ
+
+
+def test_load_features_reads_the_cache_without_logging_in(monkeypatch, tmp_path):
+    path = tmp_path / "features.csv"
+    path.write_text("timestamp_utc,aqi\n2026-01-01 01:00:00+00:00,2\n2026-01-01 00:00:00+00:00,1\n")
+    monkeypatch.setattr(store, "login", lambda: pytest.fail("cache should be used"))
+
+    frame = store.load_features(path=path)
+
+    assert frame["aqi"].tolist() == [1, 2]
+    assert str(frame["timestamp_utc"].dt.tz) == "UTC"

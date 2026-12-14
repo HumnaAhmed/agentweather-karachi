@@ -354,3 +354,21 @@
   modelling implications, written from `docs/eda/results.json`, with
   interpretation marked. A script compared the quoted numbers with the results
   and `docs/baseline.md`; only dates and the 168-hour lag label did not match.
+
+## Continuity check before modelling (15 December 2026)
+
+- `scripts/check_continuity.py` found 17,624 rows per group, newest
+  14 December 07:00 UTC, with no missing hours, duplicates or stale targets.
+- At 14 December 19:12 UTC `gh run list` showed one scheduled run since
+  13 December 17:00 UTC (14 December 07:42). The hourly schedule is therefore
+  not running every hour.
+
+## Split, metrics and baseline (15 December 2026)
+
+- Added `metrics.py`, `splits.py` and a cached loader in `store.py`; added
+  `scikit-learn` and `joblib` with `uv add` for the next part.
+- Split of 17,600 rows with targets: train 12,296, validation 2,616, test 2,640.
+- The old baseline used the `_lag_24h` feature, which is 48 hours older than the
+  target. It now uses the value 24 hours before the target; RMSE is lower in all
+  16 validation and test cases. Wind errors were already circular.
+- Regenerated `docs/baseline.md` with `scripts/naive_baseline.py`.

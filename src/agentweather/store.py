@@ -1,4 +1,7 @@
+import contextlib
+import io
 import os
+from pathlib import Path
 
 import hopsworks
 import pandas as pd
@@ -15,6 +18,7 @@ FEATURES_GROUP = "karachi_features"
 # Version 1 is keyed on a timestamp column and cannot merge existing rows.
 FEATURE_GROUP_VERSION = 2
 EPOCH_COLUMN = "ts_epoch"
+FEATURE_CACHE = Path(__file__).resolve().parents[2] / "data" / "processed" / "features.csv"
 
 _INT_COLUMNS = ("hour", "day", "month", "day_of_week")
 _BIGINT_COLUMNS = (EPOCH_COLUMN, "wind_dir")
@@ -173,3 +177,23 @@ def read_groups() -> tuple[pd.DataFrame, pd.DataFrame]:
         frame[TIME_COLUMN] = pd.to_datetime(frame[TIME_COLUMN], utc=True)
         frames.append(frame.sort_values(TIME_COLUMN).reset_index(drop=True))
     return frames[0], frames[1]
+
+
+def load_features(*, refresh: bool = False, path: Path = FEATURE_CACHE) -> pd.DataFrame:
+    """Read the feature group, using the local CSV copy unless refresh is set."""
+    if refresh or not path.exists():
+        quiet = io.StringIO()
+        with contextlib.redirect_stdout(quiet), contextlib.redirect_stderr(quiet):
+            group = login().get_feature_store().get_feature_group(
+                FEATURES_GROUP, version=FEATURE_GROUP_VERSION
+            )
+            frame = group.read(dataframe_type="pandas")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        # Write beside the cache first so an interrupted run leaves no half file.
+        partial = path.with_suffix(".partial")
+        frame.to_csv(partial, index=False)
+        partial.replace(path)
+
+    frame = pd.read_csv(path)
+    frame[TIME_COLUMN] = pd.to_datetime(frame[TIME_COLUMN], utc=True)
+    return frame.sort_values(TIME_COLUMN).reset_index(drop=True)

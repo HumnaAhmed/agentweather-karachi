@@ -2,7 +2,9 @@
 
 All numbers come from `python scripts/run_eda.py`, which reads the version-2
 feature group and writes [eda/results.json](eda/results.json) and the figures
-under [eda/](eda/). Baseline errors come from [baseline.md](baseline.md).
+under [eda/](eda/). Baseline errors come from [baseline.md](baseline.md). The
+baseline figures quoted here use the old definition (value 48 hours before the
+forecast time), which is now listed there as the first report.
 
 Data: 17,610 hourly rows, 10 December 2024 00:00 to 13 December 2026 17:00 UTC.
 No values are missing or imputed for any of the eight targets. Hours of day,
