@@ -372,3 +372,15 @@
   target. It now uses the value 24 hours before the target; RMSE is lower in all
   16 validation and test cases. Wind errors were already circular.
 - Regenerated `docs/baseline.md` with `scripts/naive_baseline.py`.
+
+## Ridge and Random Forest (15 December 2026)
+
+- Added `models_ml.py` and `scripts/train_ml.py`: one model per target and
+  family, 102 inputs, settings chosen by validation RMSE, test scored once.
+- Training took 532 seconds. Models are saved in `artifacts/` (not in git) and
+  not registered. All 16 reloaded and reproduced the reported test RMSE.
+- Results are in `docs/model_results_ml.md`. Several targets do not beat the
+  baseline on all three metrics, mostly on MAE; they are listed there.
+- Several chosen settings sit at the edge of the tried values (Ridge alpha 0.1
+  or 1000, Random Forest `min_samples_leaf` 20), so a wider search may help.
+
