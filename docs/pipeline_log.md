@@ -402,3 +402,19 @@
 - Commit e4ddae9 replaced the cron line with two entries, minutes 17 and 47.
   `cancel-in-progress` is false and was not changed.
 - Result of the cron change: not yet known, to be checked after 24 hours.
+
+## Upsert retry (16 December 2026)
+
+- Two materialization jobs failed with
+  `java.lang.ArrayIndexOutOfBoundsException` (Index 9 and Index 7 out of bounds
+  for length 7) from `HoodieMetadataPayload.getInsertValue`, in the metadata
+  table partitions `column_stats` and `files`:
+  `karachi_observations_2_offline_fg_materialization` (14 December 19:39 UTC,
+  execution 325114) and `karachi_features_2_offline_fg_materialization`
+  (15 December 15:10 UTC, execution 325543). The cause is unknown.
+- Later executions of both jobs succeeded.
+- `ingest.py` now tries each upsert up to 3 times, 120 seconds apart, only on
+  `JobExecutionException`, and still fails the run if the last attempt fails.
+- The workflow `timeout-minutes` went from 30 to 45.
+- Effect of the retry: not yet known.
+

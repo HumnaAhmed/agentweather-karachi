@@ -7,6 +7,7 @@ from io import StringIO
 
 import pandas as pd
 import requests
+from hopsworks.client.exceptions import JobExecutionException
 
 from agentweather.alignment import align_hourly
 from agentweather.config import TARGET_COLUMNS
@@ -15,6 +16,8 @@ from agentweather.imputation import impute_missing
 from agentweather.sources import open_meteo
 from agentweather.sources._common import SUPPORT_COLUMNS, TIME_COLUMN
 from agentweather.store import (
+    FEATURES_GROUP,
+    OBSERVATIONS_GROUP,
     get_or_create_feature_groups,
     login,
     prepare_feature_group_rows,
@@ -26,6 +29,8 @@ logger = logging.getLogger(__name__)
 HISTORY_HOURS = 72
 UPSERT_HOURS = 48
 SOURCE_ATTEMPTS = 2
+UPSERT_ATTEMPTS = 3
+UPSERT_RETRY_SECONDS = 120.0
 
 
 class IngestionError(RuntimeError):
@@ -141,6 +146,43 @@ def _fetch_batch(
     )
 
 
+def _upsert_with_retry(
+    name: str,
+    feature_group: object,
+    frame: pd.DataFrame,
+    wait_seconds: float,
+    sleep: Callable[[float], None],
+) -> None:
+    """Upsert, retrying only when the Hopsworks job itself fails."""
+    for attempt in range(1, UPSERT_ATTEMPTS + 1):
+        started = time.perf_counter()
+        try:
+            with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+                upsert_rows(feature_group, frame)
+        except Exception as error:
+            # Only the class name is logged; messages can carry secrets.
+            logger.warning(
+                "Upsert of %s, attempt %d/%d failed: %s after %.1f s.",
+                name,
+                attempt,
+                UPSERT_ATTEMPTS,
+                type(error).__name__,
+                time.perf_counter() - started,
+            )
+            if not isinstance(error, JobExecutionException) or attempt == UPSERT_ATTEMPTS:
+                raise
+            sleep(wait_seconds)
+        else:
+            logger.info(
+                "Upsert of %s, attempt %d/%d succeeded after %.1f s.",
+                name,
+                attempt,
+                UPSERT_ATTEMPTS,
+                time.perf_counter() - started,
+            )
+            return
+
+
 def run_ingestion(
     *,
     fetcher: Callable[[], pd.DataFrame] | None = None,
@@ -149,6 +191,7 @@ def run_ingestion(
     sleep: Callable[[float], None] = time.sleep,
     history_hours: int = HISTORY_HOURS,
     upsert_hours: int = UPSERT_HOURS,
+    upsert_wait_seconds: float = UPSERT_RETRY_SECONDS,
 ) -> None:
     started = time.perf_counter()
     fetcher = fetcher or open_meteo.fetch_open_meteo_recent
@@ -177,9 +220,11 @@ def run_ingestion(
                     login().get_feature_store()
                 )
         observation_group, feature_group = feature_groups
-        with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
-            upsert_rows(observation_group, observations)
-            upsert_rows(feature_group, features)
+        for name, group, rows in (
+            (OBSERVATIONS_GROUP, observation_group, observations),
+            (FEATURES_GROUP, feature_group, features),
+        ):
+            _upsert_with_retry(name, group, rows, upsert_wait_seconds, sleep)
     except Exception as error:
         logger.error(
             "Ingestion write failed: rows_per_group=%d, imputed_values=%d, "

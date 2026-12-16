@@ -2,9 +2,16 @@ import json
 from pathlib import Path
 
 import pandas as pd
+import pytest
+from hopsworks.client.exceptions import JobExecutionException
 
 from agentweather.config import TARGET_COLUMNS
-from agentweather.ingest import main, prepare_ingestion_batch, run_ingestion
+from agentweather.ingest import (
+    IngestionError,
+    main,
+    prepare_ingestion_batch,
+    run_ingestion,
+)
 from agentweather.sources import open_meteo
 from agentweather.sources._common import TIME_COLUMN, empty_frame
 
@@ -128,3 +135,78 @@ def test_source_failure_retries_then_returns_nonzero(caplog):
     assert result == 1
     assert len(calls) == 2
     assert "Open-Meteo source failed after 2 attempts" in caplog.text
+
+
+class FlakyFeatureGroup(FakeFeatureGroup):
+    def __init__(self, failures, error=JobExecutionException):
+        super().__init__()
+        self.failures = failures
+        self.error = error
+        self.calls = 0
+
+    def insert(self, frame, **options):
+        self.calls += 1
+        if self.calls <= self.failures:
+            raise self.error("secret-detail")
+        super().insert(frame, **options)
+
+
+def run_with(monkeypatch, observation_group, feature_group, waits):
+    now = pd.Timestamp("2026-12-12T12:00:00Z")
+    source = fixture_history(monkeypatch, now)
+    run_ingestion(
+        fetcher=lambda: source,
+        feature_groups=(observation_group, feature_group),
+        now=now,
+        sleep=waits.append,
+        upsert_wait_seconds=0,
+    )
+
+
+def test_upsert_that_succeeds_first_time_is_called_once(monkeypatch):
+    groups = FlakyFeatureGroup(0), FlakyFeatureGroup(0)
+    waits = []
+
+    run_with(monkeypatch, *groups, waits)
+
+    assert [group.calls for group in groups] == [1, 1]
+    assert waits == []
+
+
+def test_upsert_is_retried_after_a_job_failure(monkeypatch, caplog):
+    caplog.set_level("INFO")
+    groups = FlakyFeatureGroup(1), FlakyFeatureGroup(0)
+    waits = []
+
+    run_with(monkeypatch, *groups, waits)
+
+    assert [group.calls for group in groups] == [2, 1]
+    assert waits == [0]
+    assert len(groups[0].rows) == 48
+    assert "attempt 1/3 failed: JobExecutionException" in caplog.text
+    assert "attempt 2/3 succeeded" in caplog.text
+    assert "secret-detail" not in caplog.text
+
+
+def test_upsert_raises_after_three_job_failures(monkeypatch, caplog):
+    groups = FlakyFeatureGroup(3), FlakyFeatureGroup(0)
+    waits = []
+
+    with pytest.raises(IngestionError, match="JobExecutionException"):
+        run_with(monkeypatch, *groups, waits)
+
+    assert [group.calls for group in groups] == [3, 0]
+    assert waits == [0, 0]
+    assert "attempt 3/3 failed" in caplog.text
+    assert "secret-detail" not in caplog.text
+
+
+def test_other_upsert_errors_are_not_retried(monkeypatch):
+    groups = FlakyFeatureGroup(1, ValueError), FlakyFeatureGroup(0)
+    waits = []
+
+    with pytest.raises(IngestionError, match="ValueError"):
+        run_with(monkeypatch, *groups, waits)
+
+    assert groups[0].calls == 1
+    assert waits == []
