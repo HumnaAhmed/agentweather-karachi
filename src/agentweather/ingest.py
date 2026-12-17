@@ -7,7 +7,7 @@ from io import StringIO
 
 import pandas as pd
 import requests
-from hopsworks.client.exceptions import JobExecutionException
+from hopsworks.client.exceptions import JobExecutionException, RestAPIError
 
 from agentweather.alignment import align_hourly
 from agentweather.config import TARGET_COLUMNS
@@ -31,6 +31,8 @@ UPSERT_HOURS = 48
 SOURCE_ATTEMPTS = 2
 UPSERT_ATTEMPTS = 3
 UPSERT_RETRY_SECONDS = 120.0
+# Server-side failures only. Authentication and permission errors are never retried.
+RETRY_STATUS_CODES = frozenset({500, 502, 503, 504})
 
 
 class IngestionError(RuntimeError):
@@ -146,6 +148,28 @@ def _fetch_batch(
     )
 
 
+def _number(value: object) -> int | str:
+    """Pass on integers only, so that no server text can reach the log."""
+    return value if type(value) is int else "unknown"
+
+
+def _error_codes(error: Exception) -> str:
+    if not isinstance(error, RestAPIError):
+        return ""
+    status = _number(getattr(error.response, "status_code", None))
+    code = _number(getattr(error, "error_code", None))
+    return f" (HTTP status {status}, Hopsworks error code {code})"
+
+
+def _is_retryable(error: Exception) -> bool:
+    if isinstance(error, JobExecutionException):
+        return True
+    return (
+        isinstance(error, RestAPIError)
+        and getattr(error.response, "status_code", None) in RETRY_STATUS_CODES
+    )
+
+
 def _upsert_with_retry(
     name: str,
     feature_group: object,
@@ -153,23 +177,24 @@ def _upsert_with_retry(
     wait_seconds: float,
     sleep: Callable[[float], None],
 ) -> None:
-    """Upsert, retrying only when the Hopsworks job itself fails."""
+    """Upsert, retrying a failed Hopsworks job or a temporary server error."""
     for attempt in range(1, UPSERT_ATTEMPTS + 1):
         started = time.perf_counter()
         try:
             with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
                 upsert_rows(feature_group, frame)
         except Exception as error:
-            # Only the class name is logged; messages can carry secrets.
+            # Only the class name and numeric codes are logged; messages can carry secrets.
             logger.warning(
-                "Upsert of %s, attempt %d/%d failed: %s after %.1f s.",
+                "Upsert of %s, attempt %d/%d failed: %s%s after %.1f s.",
                 name,
                 attempt,
                 UPSERT_ATTEMPTS,
                 type(error).__name__,
+                _error_codes(error),
                 time.perf_counter() - started,
             )
-            if not isinstance(error, JobExecutionException) or attempt == UPSERT_ATTEMPTS:
+            if not _is_retryable(error) or attempt == UPSERT_ATTEMPTS:
                 raise
             sleep(wait_seconds)
         else:

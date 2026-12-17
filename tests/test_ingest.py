@@ -3,7 +3,8 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
-from hopsworks.client.exceptions import JobExecutionException
+import requests
+from hopsworks.client.exceptions import JobExecutionException, RestAPIError
 
 from agentweather.config import TARGET_COLUMNS
 from agentweather.ingest import (
@@ -210,3 +211,69 @@ def test_other_upsert_errors_are_not_retried(monkeypatch):
 
     assert groups[0].calls == 1
     assert waits == []
+
+
+SECRET = "secret-detail"
+
+
+def rest_error(status, error_code=270000):
+    """A real RestAPIError with a secret in the URL, headers and every message."""
+    response = requests.Response()
+    response.status_code = status
+    response.reason = SECRET
+    response.headers["Authorization"] = SECRET
+    response._content = json.dumps(
+        {"errorCode": error_code, "errorMsg": SECRET, "usrMsg": SECRET}
+    ).encode()
+    return lambda _: RestAPIError(f"https://example.invalid/?key={SECRET}", response)
+
+
+def test_rest_error_503_is_retried_until_it_succeeds(monkeypatch, caplog):
+    caplog.set_level("INFO")
+    groups = FlakyFeatureGroup(1, rest_error(503)), FlakyFeatureGroup(0)
+    waits = []
+
+    run_with(monkeypatch, *groups, waits)
+
+    assert [group.calls for group in groups] == [2, 1]
+    assert waits == [0]
+    assert "RestAPIError (HTTP status 503, Hopsworks error code 270000)" in caplog.text
+    assert "attempt 2/3 succeeded" in caplog.text
+    assert SECRET not in caplog.text
+
+
+def test_rest_error_503_three_times_is_raised(monkeypatch, caplog):
+    groups = FlakyFeatureGroup(3, rest_error(503)), FlakyFeatureGroup(0)
+    waits = []
+
+    with pytest.raises(IngestionError, match="RestAPIError"):
+        run_with(monkeypatch, *groups, waits)
+
+    assert [group.calls for group in groups] == [3, 0]
+    assert waits == [0, 0]
+    assert "attempt 3/3 failed" in caplog.text
+    assert SECRET not in caplog.text
+
+
+@pytest.mark.parametrize("status", [400, 401, 403, 404])
+def test_other_rest_errors_are_not_retried(monkeypatch, caplog, status):
+    groups = FlakyFeatureGroup(1, rest_error(status)), FlakyFeatureGroup(0)
+    waits = []
+
+    with pytest.raises(IngestionError, match="RestAPIError"):
+        run_with(monkeypatch, *groups, waits)
+
+    assert [group.calls for group in groups] == [1, 0]
+    assert waits == []
+    assert f"HTTP status {status}" in caplog.text
+    assert SECRET not in caplog.text
+
+
+def test_an_error_code_that_is_not_a_number_is_not_logged(monkeypatch, caplog):
+    groups = FlakyFeatureGroup(1, rest_error(401, error_code=SECRET)), FlakyFeatureGroup(0)
+
+    with pytest.raises(IngestionError):
+        run_with(monkeypatch, *groups, [])
+
+    assert "Hopsworks error code unknown" in caplog.text
+    assert SECRET not in caplog.text

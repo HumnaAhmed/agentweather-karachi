@@ -482,3 +482,12 @@
 - `uv sync --locked` without the group installs 91 packages on Windows and no
   TensorFlow or Keras.
 - Locally, use `uv sync --group train` before running the full tests.
+
+## Retry for temporary server errors (17 December 2026)
+
+- The scheduled run of 17 December 06:39 UTC failed: the first `karachi_features`
+  upsert ended in a job failure, and the second raised `RestAPIError`, which was
+  not retried. Its status code was not logged.
+- `RestAPIError` is now retried for HTTP 500, 502, 503 and 504 only. The log
+  records the status code and the Hopsworks error code, never the message.
+- Whether the failure above would have been retried is unknown.
