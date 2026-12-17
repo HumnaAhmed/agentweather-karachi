@@ -434,3 +434,14 @@
   min_samples_leaf 5 and 40).
 - Worse than before: Random Forest `precip_prob` on test (RMSE 5.38 to 5.84,
   R2 0.22 to 0.08). Better: `precip_mm` RMSE on test for both families.
+
+## SARIMAX (17 December 2026)
+
+- 3 Fourier pairs as exogenous inputs, parameters fitted on the training period
+  only, 3 candidate orders per series, chosen by validation RMSE.
+- Evaluated on origins 00, 06, 12, 18 UTC: 436 in validation, 440 in test.
+- Timing before the run: 20 origins took 1.5 s when re-filtering each one, about
+  10 minutes for 876 origins and 9 series. The code uses one filter pass instead,
+  and a test shows it equals `apply` on data up to the origin.
+- Every chosen model converged. It beats the baseline on all three metrics for
+  no target; on `precip_mm` and `precip_prob` it beats RMSE and R2 but not MAE.
