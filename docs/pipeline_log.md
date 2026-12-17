@@ -445,3 +445,14 @@
   and a test shows it equals `apply` on data up to the origin.
 - Every chosen model converged. It beats the baseline on all three metrics for
   no target; on `precip_mm` and `precip_prob` it beats RMSE and R2 but not MAE.
+
+## LSTM (17 December 2026)
+
+- Added `tensorflow-cpu` 2.22.0 with Keras 3.16.0. No existing package version
+  changed. On Windows the 15 new packages take about 1.6 GB installed.
+- The ingestion and test workflows both run `uv sync --locked`, so both now
+  install TensorFlow.
+- One LSTM, 48 hours of input, 9 outputs. 10 epochs run, epoch 5 kept, about one
+  minute of training. A second run gave identical predictions.
+- On validation and test it beats the baseline on all three metrics for `aqi`
+  and `wind_speed`. It is worse than the baseline for `temperature_c`.
