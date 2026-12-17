@@ -464,3 +464,13 @@
 - It beats the baseline on all three metrics on validation and test, but it
   forecasts rain in only 25 and 28 hours, and its validation MAE (0.0163) is
   close to always forecasting 0 (0.0167).
+
+## Combined comparison (17 December 2026)
+
+- `scripts/compare_models.py` writes `docs/model_results.md` from the saved
+  predictions of every model, scored on the same rows.
+- Picked by validation RMSE: LSTM for `aqi` and `precip_prob`, Random Forest for
+  the other six targets. The `precip_prob` pick is worse than the baseline on
+  all three metrics on the test origins.
+- No model beats the baseline on all three metrics for `precip_prob` on any of
+  the four row sets.
