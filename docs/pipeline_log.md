@@ -456,3 +456,11 @@
   minute of training. A second run gave identical predictions.
 - On validation and test it beats the baseline on all three metrics for `aqi`
   and `wind_speed`. It is worse than the baseline for `temperature_c`.
+
+## Two-part rain model (17 December 2026)
+
+- Extra candidate `hurdle_rf` for `precip_mm`: wet classifier plus amount forest
+  trained on wet hours, threshold 0.55 chosen by validation MAE.
+- It beats the baseline on all three metrics on validation and test, but it
+  forecasts rain in only 25 and 28 hours, and its validation MAE (0.0163) is
+  close to always forecasting 0 (0.0167).
