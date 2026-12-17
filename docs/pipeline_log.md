@@ -474,3 +474,11 @@
   all three metrics on the test origins.
 - No model beats the baseline on all three metrics for `precip_prob` on any of
   the four row sets.
+
+## TensorFlow moved to a train group (17 December 2026)
+
+- `tensorflow-cpu` is now in the `train` dependency group, not in the default
+  dependencies. `ci.yml` installs the group; `ingest.yml` is unchanged.
+- `uv sync --locked` without the group installs 91 packages on Windows and no
+  TensorFlow or Keras.
+- Locally, use `uv sync --group train` before running the full tests.

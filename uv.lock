@@ -29,12 +29,14 @@ dependencies = [
     { name = "requests" },
     { name = "scikit-learn" },
     { name = "statsmodels" },
-    { name = "tensorflow-cpu" },
 ]
 
 [package.dev-dependencies]
 dev = [
     { name = "pytest" },
+]
+train = [
+    { name = "tensorflow-cpu" },
 ]
 
 [package.metadata]
@@ -47,11 +49,11 @@ requires-dist = [
     { name = "requests", specifier = ">=2.34.2" },
     { name = "scikit-learn", specifier = ">=1.10.0" },
     { name = "statsmodels", specifier = ">=0.15.0" },
-    { name = "tensorflow-cpu", specifier = ">=2.22,<2.23" },
 ]
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=9.2.0" }]
+train = [{ name = "tensorflow-cpu", specifier = ">=2.22,<2.23" }]
 
 [[package]]
 name = "annotated-types"

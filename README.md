@@ -17,8 +17,8 @@ Data window: hourly weather and air-quality data were verified back to
 From this folder in PowerShell:
 
 ```powershell
-uv sync
-uv run pytest
+uv sync --group train
+uv run --group train pytest
 ```
 
 Project configuration and the target columns are in
