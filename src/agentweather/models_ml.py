@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from itertools import product
+
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestRegressor
@@ -15,12 +17,13 @@ from agentweather.store import EPOCH_COLUMN
 RANDOM_STATE = 42
 FAMILIES = ("ridge", "random_forest")
 EXCLUDED_COLUMNS = (TIME_COLUMN, EPOCH_COLUMN, "city", "is_forecast_row")
+# These average raw degrees, which is wrong around north.
+EXCLUDED_PREFIXES = ("wind_dir_rolling_mean_", "wind_dir_rolling_std_")
 SETTINGS = {
-    "ridge": [{"alpha": alpha} for alpha in (0.1, 1.0, 10.0, 100.0, 1000.0)],
+    "ridge": [{"alpha": float(f"{alpha:.3g}")} for alpha in np.logspace(-2, 4, 9)],
     "random_forest": [
-        {"max_depth": None, "min_samples_leaf": 5},
-        {"max_depth": 16, "min_samples_leaf": 2},
-        {"max_depth": 10, "min_samples_leaf": 20},
+        {"max_depth": depth, "min_samples_leaf": leaf}
+        for depth, leaf in product((6, 10, None), (5, 10, 20, 40))
     ],
 }
 CLIP_RANGES = {
@@ -38,7 +41,8 @@ def input_columns(frame: pd.DataFrame) -> list[str]:
     return [
         column
         for column in frame.columns
-        if column not in EXCLUDED_COLUMNS and not column.startswith("target_")
+        if column not in EXCLUDED_COLUMNS
+        and not column.startswith(("target_", *EXCLUDED_PREFIXES))
     ]
 
 
@@ -101,6 +105,10 @@ def fit_model(
         estimators = [
             _new_estimator(family, params, n_estimators).fit(inputs, values) for values in targets
         ]
+        if family == "random_forest":
+            # Threads add the tree outputs in any order, which changes the last bits.
+            for estimator in estimators:
+                estimator.n_jobs = 1
         model = FittedModel(family, column, params, features, estimators)
         error = metrics.rmse(
             validation[f"target_{column}"],

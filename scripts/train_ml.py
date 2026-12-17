@@ -5,6 +5,7 @@ import time
 from pathlib import Path
 
 import joblib
+import pandas as pd
 import sklearn
 from sklearn.metrics import roc_auc_score
 
@@ -12,6 +13,8 @@ from agentweather.baseline import naive_prediction
 from agentweather.config import TARGET_COLUMNS
 from agentweather.metrics import score
 from agentweather.models_ml import FAMILIES, SETTINGS, feature_importances, fit_model, input_columns
+from agentweather.predictions import save_predictions
+from agentweather.report import failures, score_table
 from agentweather.sources._common import TIME_COLUMN
 from agentweather.splits import chronological_split, describe_split
 from agentweather.store import load_features
@@ -22,15 +25,6 @@ ARTIFACT_DIR = ROOT / "artifacts"
 REPORT_PATH = ROOT / "docs" / "model_results_ml.md"
 LABELS = {"baseline": "Baseline", "ridge": "Ridge", "random_forest": "Random Forest"}
 RAIN_COLUMNS = ("precip_mm", "precip_prob")
-CHECKS = ("RMSE", "MAE", "R2")
-
-
-def beats(model: dict, baseline: dict) -> dict[str, bool]:
-    return {
-        "RMSE": model["rmse"] < baseline["rmse"],
-        "MAE": model["mae"] < baseline["mae"],
-        "R2": model["r2"] > baseline["r2"],
-    }
 
 
 def evaluate(part, models) -> tuple[dict, dict]:
@@ -41,40 +35,17 @@ def evaluate(part, models) -> tuple[dict, dict]:
         predictions = {"baseline": naive_prediction(part, column)}
         predictions |= {family: models[column, family].predict(part) for family in FAMILIES}
         for name, predicted in predictions.items():
-            scores[column, name] = score(part[f"target_{column}"], predicted, column)
+            scores[column, LABELS[name]] = score(part[f"target_{column}"], predicted, column)
             if column in RAIN_COLUMNS:
-                auc[column, name] = float(roc_auc_score(wet, predicted))
+                auc[column, LABELS[name]] = float(roc_auc_score(wet, predicted))
     return scores, auc
 
 
-def score_table(scores: dict) -> list[str]:
-    lines = [
-        "| Target | Model | RMSE | MAE | R2 | beats baseline on RMSE | on MAE | on R2 |",
-        "|---|---|---:|---:|---:|---|---|---|",
-    ]
-    for (column, name), result in scores.items():
-        if name == "baseline":
-            verdict = ["", "", ""]
-        else:
-            won = beats(result, scores[column, "baseline"])
-            verdict = ["yes" if won[check] else "no" for check in CHECKS]
-        lines.append(
-            f"| `{column}` | {LABELS[name]} | {result['rmse']:.4f} | {result['mae']:.4f} | "
-            f"{result['r2']:.4f} | {' | '.join(verdict)} |"
-        )
-    return lines
-
-
-def failures(scores: dict) -> list[str]:
-    lines = []
-    for (column, name), result in scores.items():
-        if name == "baseline":
-            continue
-        won = beats(result, scores[column, "baseline"])
-        lost = [check for check in CHECKS if not won[check]]
-        if lost:
-            lines.append(f"- `{column}`, {LABELS[name]}: does not beat the baseline on {', '.join(lost)}.")
-    return lines or ["- None: every model beats the baseline on all three metrics."]
+def predictions_frame(part, models, family) -> pd.DataFrame:
+    frame = part[[TIME_COLUMN]].reset_index(drop=True)
+    for column in TARGET_COLUMNS:
+        frame[column] = models[column, family].predict(part)
+    return frame
 
 
 def build_report(data, split, models, results, seconds) -> str:
@@ -121,7 +92,7 @@ def build_report(data, split, models, results, seconds) -> str:
         "|---|---|---:|---:|",
     ]
     for (column, name), value in results["validation"][1].items():
-        lines.append(f"| `{column}` | {LABELS[name]} | {value:.4f} | {results['test'][1][column, name]:.4f} |")
+        lines.append(f"| `{column}` | {name} | {value:.4f} | {results['test'][1][column, name]:.4f} |")
 
     lines += [
         "",
@@ -131,18 +102,22 @@ def build_report(data, split, models, results, seconds) -> str:
         "|---|---|---:|---:|",
     ]
     for split_name, (scores, _) in results.items():
-        for name in LABELS:
+        for name in LABELS.values():
             result = scores["wind_dir", name]
-            lines.append(f"| {split_name} | {LABELS[name]} | {result['r2_sin']:.4f} | {result['r2_cos']:.4f} |")
+            lines.append(f"| {split_name} | {name} | {result['r2_sin']:.4f} | {result['r2_cos']:.4f} |")
 
     lines += [
         "",
         "## Chosen settings",
         "",
         "Ridge alphas tried: " + ", ".join(f"{item['alpha']:g}" for item in SETTINGS["ridge"]) + ".",
-        "Random Forest settings tried (100 trees): "
-        + "; ".join(f"max_depth={s['max_depth']}, min_samples_leaf={s['min_samples_leaf']}" for s in SETTINGS["random_forest"])
+        "Random Forest (100 trees): every pair of max_depth "
+        + ", ".join(str(d) for d in dict.fromkeys(s["max_depth"] for s in SETTINGS["random_forest"]))
+        + " and min_samples_leaf "
+        + ", ".join(str(v) for v in dict.fromkeys(s["min_samples_leaf"] for s in SETTINGS["random_forest"]))
         + ".",
+        "Inputs leave out `wind_dir_rolling_mean_*` and `wind_dir_rolling_std_*`,",
+        "which average raw degrees. There are no sine or cosine rolling columns.",
         "",
         "| Target | Ridge | Random Forest |",
         "|---|---|---|",
@@ -179,6 +154,12 @@ def main() -> None:
             models[column, family] = model
             print(f"{column} {family}: {model.params} ({time.perf_counter() - started:.0f} s)", flush=True)
     seconds = time.perf_counter() - started
+
+    for family in FAMILIES:
+        parts = {"validation": split.validation, "test": split.test}
+        save_predictions(
+            family, {name: predictions_frame(part, models, family) for name, part in parts.items()}
+        )
 
     # Every choice is made above; the test set is only scored here.
     results = {"validation": evaluate(split.validation, models), "test": evaluate(split.test, models)}

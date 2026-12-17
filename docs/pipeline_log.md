@@ -418,3 +418,19 @@
 - The workflow `timeout-minutes` went from 30 to 45.
 - Effect of the retry: not yet known.
 
+
+## ML family fixes (17 December 2026)
+
+- Data frozen at the cached snapshot: 17,624 rows, newest 14 December 2026 07:00 UTC.
+- Two runs of the previous configuration gave the same chosen settings and the
+  same metrics to four decimals. Random Forest predictions differed by at most
+  5.7e-14 because threads add the tree outputs in any order; forests now predict
+  with one thread.
+- `wind_dir_rolling_mean_*` and `wind_dir_rolling_std_*` are no longer model
+  inputs (96 inputs). The Feature Store and `features.py` are unchanged. There
+  are no sin/cos based rolling features.
+- Wider search: 9 Ridge alphas from 0.01 to 10000, 12 Random Forest settings.
+  Some chosen values are still at the edge of the grid (alpha 0.01 and 10000,
+  min_samples_leaf 5 and 40).
+- Worse than before: Random Forest `precip_prob` on test (RMSE 5.38 to 5.84,
+  R2 0.22 to 0.08). Better: `precip_mm` RMSE on test for both families.
