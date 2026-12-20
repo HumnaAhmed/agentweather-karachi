@@ -1,5 +1,6 @@
 import logging
 import time
+import warnings
 from collections.abc import Callable
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timezone
@@ -33,6 +34,10 @@ UPSERT_ATTEMPTS = 3
 UPSERT_RETRY_SECONDS = 120.0
 # Server-side failures only. Authentication and permission errors are never retried.
 RETRY_STATUS_CODES = frozenset({500, 502, 503, 504})
+GUARD_TIMEOUT_SECONDS = 600.0
+GUARD_POLL_SECONDS = 30.0
+# hopsworks_common.job warns with this text, then returns without launching the job.
+SKIPPED_WARNING = "Materialization job is already running, aborting new execution."
 
 
 class IngestionError(RuntimeError):
@@ -170,19 +175,89 @@ def _is_retryable(error: Exception) -> bool:
     )
 
 
+def _state_name(value: object) -> str:
+    """Pass on state words only, so that no server text can reach the log."""
+    if isinstance(value, str) and value.replace("_", "").isalpha() and value.isupper():
+        return value
+    return "unknown"
+
+
+def _wait_for_materialization(
+    name: str,
+    feature_group: object,
+    timeout_seconds: float,
+    poll_seconds: float,
+    sleep: Callable[[float], None],
+) -> None:
+    """Return once the group's last materialization execution is in a final state.
+
+    A write made while one is unfinished is queued but not materialized, so this
+    fails instead. The execution is never stopped here.
+    """
+    waited = 0.0
+    logged = False
+    while True:
+        with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+            # The client lists executions newest first.
+            executions = feature_group.materialization_job.get_executions()
+        if not executions:
+            logger.info("Materialization of %s: no earlier execution.", name)
+            return
+
+        last = executions[0]
+        execution_id = _number(last.id)
+        state = _state_name(last.state)
+        final_status = _state_name(last.final_status)
+        if not logged:
+            logger.info(
+                "Materialization of %s: last execution %s, state %s, final status %s.",
+                name,
+                execution_id,
+                state,
+                final_status,
+            )
+            logged = True
+        # The client uses the same test to decide whether to skip a launch.
+        if last.final_status != "UNDEFINED":
+            return
+        if waited >= timeout_seconds:
+            raise IngestionError(
+                f"Materialization of {name} is still unfinished after "
+                f"{waited:.0f} s: execution {execution_id}, state {state}. "
+                f"Nothing was written to {name}."
+            )
+        sleep(poll_seconds)
+        waited += poll_seconds
+
+
 def _upsert_with_retry(
     name: str,
     feature_group: object,
     frame: pd.DataFrame,
     wait_seconds: float,
     sleep: Callable[[float], None],
+    guard_timeout_seconds: float,
+    guard_poll_seconds: float,
 ) -> None:
     """Upsert, retrying a failed Hopsworks job or a temporary server error."""
+    guard_passed = False
     for attempt in range(1, UPSERT_ATTEMPTS + 1):
         started = time.perf_counter()
         try:
-            with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
-                upsert_rows(feature_group, frame)
+            if not guard_passed:
+                _wait_for_materialization(
+                    name,
+                    feature_group,
+                    guard_timeout_seconds,
+                    guard_poll_seconds,
+                    sleep,
+                )
+                guard_passed = True
+            # Warnings are recorded here because stderr is discarded.
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter("always")
+                with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+                    upsert_rows(feature_group, frame)
         except Exception as error:
             # Only the class name and numeric codes are logged; messages can carry secrets.
             logger.warning(
@@ -198,6 +273,11 @@ def _upsert_with_retry(
                 raise
             sleep(wait_seconds)
         else:
+            if any(SKIPPED_WARNING in str(warning.message) for warning in caught):
+                raise IngestionError(
+                    f"The rows for {name} were not materialized: the client did not "
+                    "launch the job because an execution was still running."
+                )
             logger.info(
                 "Upsert of %s, attempt %d/%d succeeded after %.1f s.",
                 name,
@@ -217,6 +297,8 @@ def run_ingestion(
     history_hours: int = HISTORY_HOURS,
     upsert_hours: int = UPSERT_HOURS,
     upsert_wait_seconds: float = UPSERT_RETRY_SECONDS,
+    guard_timeout_seconds: float = GUARD_TIMEOUT_SECONDS,
+    guard_poll_seconds: float = GUARD_POLL_SECONDS,
 ) -> None:
     started = time.perf_counter()
     fetcher = fetcher or open_meteo.fetch_open_meteo_recent
@@ -249,7 +331,15 @@ def run_ingestion(
             (OBSERVATIONS_GROUP, observation_group, observations),
             (FEATURES_GROUP, feature_group, features),
         ):
-            _upsert_with_retry(name, group, rows, upsert_wait_seconds, sleep)
+            _upsert_with_retry(
+                name,
+                group,
+                rows,
+                upsert_wait_seconds,
+                sleep,
+                guard_timeout_seconds,
+                guard_poll_seconds,
+            )
     except Exception as error:
         logger.error(
             "Ingestion write failed: rows_per_group=%d, imputed_values=%d, "
@@ -258,6 +348,8 @@ def run_ingestion(
             imputed_count,
             time.perf_counter() - started,
         )
+        if isinstance(error, IngestionError):
+            raise
         raise IngestionError(
             f"Hopsworks upsert failed ({type(error).__name__}); details redacted."
         ) from error

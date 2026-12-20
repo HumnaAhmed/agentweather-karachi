@@ -1,13 +1,17 @@
 import json
+import warnings
 from pathlib import Path
+from types import SimpleNamespace
 
 import pandas as pd
 import pytest
 import requests
+from hopsworks_common.job import Job
 from hopsworks.client.exceptions import JobExecutionException, RestAPIError
 
 from agentweather.config import TARGET_COLUMNS
 from agentweather.ingest import (
+    SKIPPED_WARNING,
     IngestionError,
     main,
     prepare_ingestion_batch,
@@ -20,11 +24,30 @@ from agentweather.sources._common import TIME_COLUMN, empty_frame
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
+def execution(final_status, execution_id=7):
+    state = "RUNNING" if final_status == "UNDEFINED" else "FINISHED"
+    return SimpleNamespace(id=execution_id, state=state, final_status=final_status)
+
+
+class FakeJob:
+    """Report each listed final status once, then keep reporting the last one."""
+
+    def __init__(self, *final_statuses):
+        self.final_statuses = list(final_statuses)
+        self.lookups = 0
+
+    def get_executions(self):
+        status = self.final_statuses[min(self.lookups, len(self.final_statuses) - 1)]
+        self.lookups += 1
+        return [execution(status)]
+
+
 class FakeFeatureGroup:
     features = []
 
     def __init__(self):
         self.rows = {}
+        self.materialization_job = FakeJob("SUCCEEDED")
 
     def insert(self, frame, **options):
         assert options == {"operation": "upsert", "wait": True}
@@ -276,4 +299,130 @@ def test_an_error_code_that_is_not_a_number_is_not_logged(monkeypatch, caplog):
         run_with(monkeypatch, *groups, [])
 
     assert "Hopsworks error code unknown" in caplog.text
+    assert SECRET not in caplog.text
+
+
+def run_guarded(monkeypatch, observation_group, feature_group, waits):
+    now = pd.Timestamp("2026-12-12T12:00:00Z")
+    source = fixture_history(monkeypatch, now)
+    run_ingestion(
+        fetcher=lambda: source,
+        feature_groups=(observation_group, feature_group),
+        now=now,
+        sleep=waits.append,
+        guard_timeout_seconds=0.003,
+        guard_poll_seconds=0.001,
+    )
+
+
+def test_guard_proceeds_when_the_last_execution_is_final(monkeypatch, caplog):
+    caplog.set_level("INFO")
+    groups = FlakyFeatureGroup(0), FlakyFeatureGroup(0)
+    waits = []
+
+    run_guarded(monkeypatch, *groups, waits)
+
+    assert [group.calls for group in groups] == [1, 1]
+    assert waits == []
+    assert caplog.text.count("last execution 7, state FINISHED") == 2
+
+
+def test_guard_waits_for_an_unfinished_execution(monkeypatch, caplog):
+    caplog.set_level("INFO")
+    groups = FlakyFeatureGroup(0), FlakyFeatureGroup(0)
+    groups[1].materialization_job = FakeJob("UNDEFINED", "UNDEFINED", "KILLED")
+    waits = []
+
+    run_guarded(monkeypatch, *groups, waits)
+
+    assert [group.calls for group in groups] == [1, 1]
+    assert waits == [0.001, 0.001]
+    assert "karachi_features: last execution 7, state RUNNING" in caplog.text
+
+
+def test_guard_fails_before_insert_when_the_execution_never_finishes(monkeypatch):
+    groups = FlakyFeatureGroup(0), FlakyFeatureGroup(0)
+    groups[1].materialization_job = FakeJob("UNDEFINED")
+    waits = []
+
+    with pytest.raises(IngestionError, match="execution 7, state RUNNING"):
+        run_guarded(monkeypatch, *groups, waits)
+
+    assert [group.calls for group in groups] == [1, 0]
+    assert waits == [0.001] * 3
+
+
+class WarningFeatureGroup(FakeFeatureGroup):
+    def __init__(self, warn):
+        super().__init__()
+        self.warn = warn
+        self.calls = 0
+
+    def insert(self, frame, **options):
+        self.calls += 1
+        self.warn()
+        super().insert(frame, **options)
+
+
+def client_skip_warning():
+    """Run the client's own check, so a changed message fails this test."""
+    job = SimpleNamespace(
+        name="x_offline_fg_materialization",
+        get_final_state=lambda: "UNDEFINED",
+        get_url=lambda: SECRET,
+    )
+    assert Job._is_materialization_running(job, SECRET)
+
+
+def test_skipped_launch_is_an_error_without_secrets(monkeypatch, caplog):
+    caplog.set_level("INFO")
+    groups = FlakyFeatureGroup(0), WarningFeatureGroup(client_skip_warning)
+    waits = []
+
+    with pytest.raises(IngestionError, match="not materialized") as error:
+        run_guarded(monkeypatch, *groups, waits)
+
+    assert groups[1].calls == 1
+    assert waits == []
+    assert SECRET not in str(error.value)
+    assert SECRET not in caplog.text
+
+
+def test_the_warning_is_caught_even_if_warnings_are_ignored(monkeypatch):
+    groups = WarningFeatureGroup(client_skip_warning), FlakyFeatureGroup(0)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        with pytest.raises(IngestionError, match="not materialized"):
+            run_guarded(monkeypatch, *groups, [])
+
+    assert groups[1].calls == 0
+
+
+def test_an_unrelated_warning_is_not_an_error(monkeypatch):
+    def unrelated():
+        warnings.warn("Some other client notice.")
+
+    groups = WarningFeatureGroup(unrelated), FlakyFeatureGroup(0)
+
+    run_guarded(monkeypatch, *groups, [])
+
+    assert groups[1].calls == 1
+    assert SKIPPED_WARNING not in "Some other client notice."
+
+
+def test_guard_messages_drop_text_that_is_not_a_state_or_number(monkeypatch, caplog):
+    caplog.set_level("INFO")
+
+    class SecretJob:
+        def get_executions(self):
+            return [SimpleNamespace(id=SECRET, state=SECRET, final_status="UNDEFINED")]
+
+    groups = FlakyFeatureGroup(0), FlakyFeatureGroup(0)
+    groups[0].materialization_job = SecretJob()
+
+    with pytest.raises(IngestionError, match="execution unknown, state unknown") as error:
+        run_guarded(monkeypatch, *groups, [])
+
+    assert SECRET not in str(error.value)
     assert SECRET not in caplog.text

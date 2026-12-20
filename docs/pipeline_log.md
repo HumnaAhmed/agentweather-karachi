@@ -555,3 +555,26 @@
   sample data; an overlapping UV label, odd probability ticks and unnamed model
   captions were fixed. Narrow screens were not checked.
 - `docs/dashboard.md` and the README say how to run it.
+
+## False ingestion success during a hung materialization (20 December 2026)
+
+- The scheduled runs at 06:28, 11:11 and 13:27 UTC reported success without
+  materializing features. No `karachi_features` materialization execution was
+  launched for them, and the group stayed at 01:00 UTC.
+- Cause: while the last execution is unfinished, the client (5.2.5) warns,
+  returns without launching the job, and `insert(wait=True)` returns normally.
+  The rows had already been sent to Kafka. The warning was not in the logs
+  because ingestion discards stderr around the upsert.
+- The unfinished execution was 335601, submitted at 05:43 UTC by the run that
+  GitHub later cancelled at its 45-minute limit. It ended `KILLED` after
+  9 h 58 min. Why it hung and what killed it are not known: it has no logs.
+- Execution 337085 (16:08 UTC) caught the group up, but left the 19 December
+  14:00 row with empty targets and the 09:00 row with stale ones. A likely
+  cause, not verified, is that several queued versions of a row share the same
+  ordering value `ts_epoch`, so an older one can win.
+- Guard 1: before each group's upsert, ingestion waits up to 10 minutes for the
+  group's last execution to finish, then fails without writing to that group.
+  It never stops an execution.
+- Guard 2: ingestion records the client's skip warning and fails the run,
+  saying the rows were not materialized. A test calls the client's own check,
+  so a changed message fails the tests.
