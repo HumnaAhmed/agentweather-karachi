@@ -27,6 +27,20 @@ Project configuration and the target columns are in
 override for a custom instance. Groq uses `GROQ_API_KEY`. Open-Meteo does not
 need an API key for the public endpoint.
 
+## Dashboard
+
+A Streamlit dashboard shows the forecast, the weather report, agent activity,
+EDA, model performance and drift. To try it with sample data:
+
+```powershell
+uv sync --locked --group train --group app
+$env:DASHBOARD_BACKEND = "sample"
+uv run --group app streamlit run app/streamlit_app.py
+```
+
+See [docs/dashboard.md](docs/dashboard.md) for the Feature Store mode and the
+tables each page reads. The public link will be added after deployment.
+
 ## Live source check
 
 Run `uv run python scripts/live_check.py` to make one Open-Meteo fetcher call.

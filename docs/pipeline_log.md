@@ -546,3 +546,12 @@
 - A real read failed once in the query service and `observations` also failed
   with `FileExistsError` while two test processes logged in together. Reads now
   run one at a time and are tried twice; a failed read is not cached.
+
+## Dashboard check and docs (20 December 2026)
+
+- AppTest ran the start page and all seven pages with the sample and Feature
+  Store backends without exceptions. Headless mode answered HTTP 200.
+- Forecast and Agent activity were viewed in a browser at 1400 pixels wide with
+  sample data; an overlapping UV label, odd probability ticks and unnamed model
+  captions were fixed. Narrow screens were not checked.
+- `docs/dashboard.md` and the README say how to run it.

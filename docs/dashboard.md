@@ -2,6 +2,34 @@
 
 The dashboard reads everything through `src/agentweather/dashboard_data.py`,
 which returns plain pandas frames and does not import Streamlit or Plotly.
+The pages are `app/streamlit_app.py` and `app/pages/`.
+
+## Run it locally
+
+In PowerShell, from the project folder. Use `py -m uv` if `uv` is not on PATH.
+
+```powershell
+uv sync --locked --group train --group app
+```
+
+With sample data, which needs no account:
+
+```powershell
+$env:DASHBOARD_BACKEND = "sample"
+uv run --group app streamlit run app/streamlit_app.py
+```
+
+With the Feature Store (the default):
+
+```powershell
+Remove-Item Env:DASHBOARD_BACKEND -ErrorAction SilentlyContinue
+uv run --group app streamlit run app/streamlit_app.py
+```
+
+To show sample data until there is a real forecast, set
+`$env:DASHBOARD_ALLOW_SAMPLE = "1"` before the run command.
+
+The `app` group is not installed by ingestion or by the tests workflow.
 
 ## Backends
 
@@ -14,6 +42,8 @@ The `feature_store` backend also needs `HOPSWORKS_API_KEY`,
 `HOPSWORKS_PROJECT` and, for a custom instance, `HOPSWORKS_HOST`. It logs in
 through `agentweather.store`, which also loads a local `.env` file. The values
 are never printed. When a read fails the page shows only the error type.
+A read is tried twice, and a failed read is not cached. Other results are cached
+for 10 minutes.
 
 There is one backend for the whole screen, so sample and real rows are never
 mixed. Every page with sample data shows "SAMPLE DATA, not real forecasts".
@@ -41,6 +71,31 @@ All times are UTC. `created_at` may also be stored as `timestamp_utc` or
 | `load_model_table` | Model Registry, newest version of `karachi_<target>` | target, model_name, model_version, family, rmse, mae, r2, baseline_rmse, baseline_mae, baseline_r2 |
 
 `fallback_level` 0 means the first provider answered; above 0 means a fallback.
+
+## What each page reads
+
+| Page | Reads | With the Feature Store on 20 December 2026 |
+|---|---|---|
+| Start page | `karachi_observations` | real latest observation |
+| Forecast | `forecast_ledger`, `karachi_observations` | empty, no ledger yet |
+| Weather report | `weather_report_log` | empty |
+| Agent activity | `alert_log`, `agent_call_log`, `agent_failure_log` | empty |
+| EDA | `docs/eda/*.png`, `docs/eda_findings.md` | the fixed report, on any backend |
+| Model performance | Model Registry | 8 registered champions |
+| Explainability | Model Registry | the 8 models; no SHAP or LIME yet |
+| Drift | `drift_log` | empty |
+
+With `DASHBOARD_ALLOW_SAMPLE=1` the same day, every page except EDA showed
+sample data, because there was no forecast ledger.
+
+The EDA findings have no text for individual figures, so each figure is captioned
+with its file name and the findings for its metric are shown above it.
+
+## Sources shown on the pages
+
+Every page ends with "Weather data by Open-Meteo.com", linked, under
+[CC BY 4.0](https://open-meteo.com/en/licence), with the city, coordinates and
+time zone.
 
 ## Categories and wording
 
