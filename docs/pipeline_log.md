@@ -507,3 +507,10 @@
 - Found on 20 December: the `karachi_features` materialization job started at
   05:43 UTC ended KILLED after about 10 hours. The ingestion runs in between
   logged success although the offline table stayed at 01:00 UTC. Not fixed.
+
+## Model Registry code (20 December 2026)
+
+- Smoke test on the free project: a dummy model was registered, read back with
+  its metrics and file, and deleted. No count or size limit was found.
+- `registry.py` keeps one model per target, registers only winners and keeps the
+  registered model if it cannot be downloaded.
