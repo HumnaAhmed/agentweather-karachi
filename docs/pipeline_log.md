@@ -622,3 +622,14 @@
 - The registered `precip_mm` and `precip_prob` models were trained on 1,761 of
   the 2,496 rows of the new window, which favours them in the comparison.
 - `docs/units.md`: wind speed is in m/s.
+
+## Dashboard: test rows, fallback counts, sample switch (20 December 2026)
+
+- The log groups' test rows (`created_at` 946684800) are left out on every page.
+- A fallback is a delivered answer from level 1 or higher; failed attempts are
+  listed apart and not counted as calls.
+- Sample data only with `DASHBOARD_BACKEND=sample`; empty tables say
+  "No data yet". The start page is now "Home" in the sidebar.
+- UV category names are credited to Environment and Climate Change Canada.
+- Seen in the browser at 1280 and 390 pixels; at 390 the wind chart labels and
+  chart toolbar overlapped and were fixed.

@@ -83,7 +83,9 @@ does not mean the series has no daily or seasonal cycle.
 
 - 51.81% of all hours are zero. 99.99% of night hours are zero, against 3.67%
   of daytime hours (night is computed from the sun's elevation).
-- WHO-scale categories, all hours: Low 74.18%, Moderate 14.5%, High 6.55%,
+- UV categories, all hours (names and limits from Environment and Climate
+  Change Canada; the WHO question page groups the index only as 0-2, 3-7 and
+  8 and above): Low 74.18%, Moderate 14.5%, High 6.55%,
   Very High 4.56%, Extreme 0.21%. Daytime only: 48.38%, 29%, 13.09%, 9.12%,
   0.42%.
 - The hourly mean peaks at 6.881 at 12:00. Monthly means run from 0.9905

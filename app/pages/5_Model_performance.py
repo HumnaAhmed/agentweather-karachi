@@ -11,7 +11,7 @@ common.start("Model performance")
 [table] = common.load("model_table")
 
 if table.empty:
-    st.info("No registered models to show yet.")
+    common.no_data(table, "there are no registered models.")
 else:
     st.subheader("Champion per target")
     st.dataframe(table, hide_index=True, width="stretch")

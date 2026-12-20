@@ -25,7 +25,6 @@ from agentweather.eda import AQI_CATEGORIES, UV_CATEGORIES
 FEATURE_STORE = "feature_store"
 SAMPLE = "sample"
 BACKEND_VARIABLE = "DASHBOARD_BACKEND"
-ALLOW_SAMPLE_VARIABLE = "DASHBOARD_ALLOW_SAMPLE"
 
 # Ingestion is meant to run hourly, so three hours means runs have been missed.
 STALE_AFTER_HOURS = 3
@@ -43,7 +42,7 @@ COLUMNS = {
         "fallback_level",
     ],
     "failed_calls": [
-        "created_at", "agent", "provider", "model", "error", "fallback_level",
+        "created_at", "agent", "provider", "model", "status", "error", "fallback_level",
     ],
     "drift_events": [
         "created_at", "kind", "metric", "statistic", "threshold", "action",
@@ -66,6 +65,10 @@ GROUPS = {
     "drift_events": ("drift_log", 1),
 }
 
+# created_at of the one test row in each log group (1 January 2000 UTC), written
+# by scripts/create_log_tables.py. The rows cannot be deleted without Spark.
+TEST_ROW_CREATED_AT = 946684800
+
 # Other names a stored column may have.
 ALIASES = {"created_at": ("timestamp_utc", "ts_epoch")}
 TIME_COLUMNS = ("target_time_utc", "origin_time_utc", "timestamp_utc", "created_at")
@@ -74,6 +77,10 @@ NUMBER_COLUMNS = (
     "model_version", "rmse", "mae", "r2", "baseline_rmse", "baseline_mae",
     "baseline_r2", *(column for column in TARGET_COLUMNS),
 )
+
+# generate() records one row per attempt. Each call ends in exactly one delivered
+# row (success or the template); attempts that failed before it are "failed".
+DELIVERED = ("success", "fallback_template")
 
 COMPASS = (
     "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
@@ -94,19 +101,6 @@ def requested_backend(env=None) -> str:
     if name not in (FEATURE_STORE, SAMPLE):
         raise ValueError(f"{BACKEND_VARIABLE} must be {FEATURE_STORE} or {SAMPLE}.")
     return name
-
-
-def active_backend(env=None) -> str:
-    """The one backend for everything on screen, so sample and real never mix.
-
-    With DASHBOARD_ALLOW_SAMPLE=1 the sample backend is used while the forecast
-    ledger cannot be read or has no rows.
-    """
-    env = os.environ if env is None else env
-    name = requested_backend(env)
-    if name == SAMPLE or env.get(ALLOW_SAMPLE_VARIABLE, "").strip() != "1":
-        return name
-    return SAMPLE if load_forecast(FEATURE_STORE).empty else FEATURE_STORE
 
 
 def _utc(values: pd.Series) -> pd.Series:
@@ -167,7 +161,14 @@ def _read_group(name: str) -> pd.DataFrame | None:
             return None
         if name == "observations":
             return group.select(COLUMNS[name]).read(dataframe_type="pandas")
-        return group.read(dataframe_type="pandas")
+        return without_test_rows(group.read(dataframe_type="pandas"))
+
+
+def without_test_rows(raw: pd.DataFrame) -> pd.DataFrame:
+    """A log table as stored, minus its test row."""
+    if "created_at" not in raw.columns:
+        return raw
+    return raw.loc[raw["created_at"] != TEST_ROW_CREATED_AT]
 
 
 def _from_feature_store(name: str, read) -> pd.DataFrame:
@@ -185,7 +186,7 @@ def _from_feature_store(name: str, read) -> pd.DataFrame:
 
 
 def _load(name: str, backend: str | None) -> pd.DataFrame:
-    backend = backend or active_backend()
+    backend = backend or requested_backend()
     if backend == SAMPLE:
         return conform(sample_frame(name), name, SAMPLE)
     return _from_feature_store(name, lambda: _read_group(name))
@@ -272,7 +273,7 @@ def _registry_rows() -> pd.DataFrame:
 
 
 def load_model_table(backend: str | None = None) -> pd.DataFrame:
-    backend = backend or active_backend()
+    backend = backend or requested_backend()
     if backend == SAMPLE:
         return conform(sample_frame("model_table"), "model_table", SAMPLE)
     return _from_feature_store("model_table", _registry_rows)
@@ -343,13 +344,14 @@ def sample_frame(name: str, now: pd.Timestamp | None = None) -> pd.DataFrame:
     if name == "agent_calls":
         return pd.DataFrame(
             {
-                "created_at": ago(1, 3, 5),
-                "agent": ["sample-reporter", "sample-alerter", "sample-reporter"],
-                "provider": ["sample-provider"] * 3,
-                "model": ["sample-llm"] * 3,
-                "latency_ms": [900, 450, 1200],
-                "status": ["ok", "ok", "ok"],
-                "fallback_level": [0, 0, 1],
+                "created_at": ago(1, 3, 5, 6),
+                "agent": ["sample-reporter", "sample-alerter", "sample-reporter",
+                          "sample-reporter"],
+                "provider": ["sample-provider"] * 4,
+                "model": ["sample-llm"] * 4,
+                "latency_ms": [900, 450, 1200, 20000],
+                "status": ["success", "success", "success", "failed"],
+                "fallback_level": [0, 0, 1, 0],
             }
         )
     if name == "failed_calls":
@@ -359,6 +361,7 @@ def sample_frame(name: str, now: pd.Timestamp | None = None) -> pd.DataFrame:
                 "agent": ["sample-reporter"],
                 "provider": ["sample-provider"],
                 "model": ["sample-llm"],
+                "status": ["failed"],
                 "error": ["SAMPLE: request timed out"],
                 "fallback_level": [0],
             }
@@ -489,30 +492,40 @@ def _today(frame: pd.DataFrame, now: pd.Timestamp) -> pd.DataFrame:
     return frame.loc[to_local(frame["created_at"]).dt.date == to_local(now).date()]
 
 
+def delivered_answers(calls: pd.DataFrame) -> pd.DataFrame:
+    """The rows whose answer (or template text) was actually used: one per call."""
+    return calls.loc[calls["status"].isin(DELIVERED)]
+
+
 def call_counts(calls: pd.DataFrame, failures: pd.DataFrame,
                 now: pd.Timestamp | None = None) -> dict:
-    """Counts for the current Karachi day. A fallback has fallback_level above 0."""
+    """Counts for the current Karachi day.
+
+    A fallback is a delivered answer from fallback level 1 or higher, the
+    template included. A failed attempt is never counted as a fallback.
+    """
     now = pd.Timestamp.now(tz="UTC") if now is None else now
-    today = _today(calls, now)
-    share = float((today["fallback_level"] > 0).mean()) if len(today) else None
+    answers = _today(delivered_answers(calls), now)
+    share = float((answers["fallback_level"] > 0).mean()) if len(answers) else None
     return {
-        "calls": len(today),
-        "failures": len(_today(failures, now)),
+        "calls": len(answers),
+        "failed_attempts": len(_today(failures.loc[failures["status"] == "failed"], now)),
+        "fallbacks": int((answers["fallback_level"] > 0).sum()),
         "fallback_share": share,
     }
 
 
 def failed_or_fallback(calls: pd.DataFrame, failures: pd.DataFrame) -> pd.DataFrame:
-    """Failed calls and calls answered by a fallback, newest first."""
-    fallbacks = calls.loc[calls["fallback_level"] > 0].assign(
-        outcome="fallback", error=None
-    )
-    parts = [part for part in (failures.assign(outcome="failed"), fallbacks) if len(part)]
+    """Failed attempts and delivered fallback answers, newest first."""
+    failed = failures.loc[failures["status"] == "failed"].assign(outcome="failed")
+    answers = delivered_answers(calls)
+    fallbacks = answers.loc[answers["fallback_level"] > 0].assign(outcome="fallback", error=None)
     columns = ["created_at", "agent", "provider", "model", "outcome", "error", "fallback_level"]
+    parts = [part[columns] for part in (failed, fallbacks) if len(part)]
     if not parts:
         return pd.DataFrame(columns=columns)
     combined = pd.concat(parts, ignore_index=True)
-    return combined[columns].sort_values("created_at", ascending=False).reset_index(drop=True)
+    return combined.sort_values("created_at", ascending=False).reset_index(drop=True)
 
 
 def eda_sections(text: str) -> dict[str, str]:

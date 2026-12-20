@@ -11,7 +11,7 @@ st.info("SHAP and LIME explanations are coming. Nothing has been computed yet.")
 
 st.subheader("Models that will be explained")
 if table.empty:
-    st.write("No registered models to list yet.")
+    common.no_data(table, "there are no registered models.")
 else:
     st.dataframe(
         table[["target", "model_name", "model_version", "family"]].rename(

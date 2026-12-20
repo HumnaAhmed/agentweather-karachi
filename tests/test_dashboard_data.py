@@ -138,19 +138,19 @@ def test_staleness():
     assert not data.is_stale(None)
 
 
-def test_backend_choice(monkeypatch):
+def test_sample_data_only_when_asked_for(monkeypatch):
     assert data.requested_backend({}) == data.FEATURE_STORE
+    assert data.requested_backend({"DASHBOARD_ALLOW_SAMPLE": "1"}) == data.FEATURE_STORE
+    assert data.requested_backend({data.BACKEND_VARIABLE: "sample"}) == data.SAMPLE
     with pytest.raises(ValueError):
         data.requested_backend({data.BACKEND_VARIABLE: "other"})
 
+    # An empty or unreadable Feature Store stays empty.
+    monkeypatch.delenv(data.BACKEND_VARIABLE, raising=False)
+    monkeypatch.setenv("DASHBOARD_ALLOW_SAMPLE", "1")
     use_fake_project(monkeypatch)
-    allow = {data.ALLOW_SAMPLE_VARIABLE: "1"}
-    assert data.active_backend({}) == data.FEATURE_STORE
-    assert data.active_backend(allow) == data.SAMPLE
-    assert data.active_backend({data.BACKEND_VARIABLE: "sample"}) == data.SAMPLE
-
-    use_fake_project(monkeypatch, {"forecast_ledger": ledger(NOW, 80.0)})
-    assert data.active_backend(allow) == data.FEATURE_STORE
+    frame = data.load_forecast()
+    assert frame.empty and frame.attrs["source"] == data.FEATURE_STORE
 
 
 @pytest.mark.parametrize("name", LOADERS)
@@ -226,26 +226,64 @@ def test_model_table_uses_the_newest_registered_version(monkeypatch):
     assert pd.isna(frame["r2"].iloc[0])
 
 
-def test_call_counts_use_the_karachi_day():
-    calls = data.conform(
-        pd.DataFrame(
-            {
-                # 19:30 UTC on the 19th is already the 20th in Karachi.
-                "created_at": ["2026-12-19T19:30:00Z", "2026-12-20T08:00:00Z",
-                               "2026-12-19T18:00:00Z"],
-                "fallback_level": [1, 0, 1],
-            }
-        ),
-        "agent_calls",
-        data.SAMPLE,
+def attempts(*rows):
+    """(created_at, status, fallback_level) rows of the call log."""
+    table = pd.DataFrame(rows, columns=["created_at", "status", "fallback_level"])
+    return data.conform(table, "agent_calls", data.SAMPLE)
+
+
+def as_failures(calls):
+    """What the failure log holds: every row that is not a success."""
+    table = calls.loc[calls["status"] != "success"]
+    return data.conform(table, "failed_calls", data.SAMPLE)
+
+
+def test_failed_attempts_are_not_fallbacks():
+    at = "2026-12-20T08:00:00Z"
+    calls = attempts(
+        # One call answered at once, one by model B, one by the template.
+        (at, "success", 0),
+        (at, "failed", 0), (at, "success", 1),
+        (at, "failed", 0), (at, "failed", 1), (at, "fallback_template", 3),
     )
-    failures = data.conform(None, "failed_calls", data.SAMPLE)
+    failures = as_failures(calls)
     assert data.call_counts(calls, failures, NOW) == {
-        "calls": 2, "failures": 0, "fallback_share": 0.5,
+        "calls": 3, "failed_attempts": 3, "fallbacks": 2, "fallback_share": 2 / 3,
     }
+    shown = data.failed_or_fallback(calls, failures)
+    assert shown["outcome"].value_counts().to_dict() == {"failed": 3, "fallback": 2}
+
+
+def test_call_counts_use_the_karachi_day():
+    calls = attempts(
+        # 19:30 UTC on the 19th is already the 20th in Karachi.
+        ("2026-12-19T19:30:00Z", "success", 1),
+        ("2026-12-20T08:00:00Z", "success", 0),
+        ("2026-12-19T18:00:00Z", "success", 1),
+    )
+    failures = as_failures(calls)
+    counts = data.call_counts(calls, failures, NOW)
+    assert (counts["calls"], counts["fallback_share"]) == (2, 0.5)
     assert data.call_counts(calls.iloc[:0], failures, NOW)["fallback_share"] is None
-    assert data.failed_or_fallback(calls, failures)["outcome"].tolist() == ["fallback"] * 2
     assert data.failed_or_fallback(calls.iloc[:0], failures).empty
+
+
+def test_the_test_row_is_left_out(monkeypatch):
+    table = pd.DataFrame(
+        {
+            "event_id": [1, 2],
+            "created_at": [946684800, int(NOW.timestamp())],
+            "kind": ["TEST ROW, not real data", "data"],
+        }
+    )
+    use_fake_project(monkeypatch, {"drift_log": table})
+    frame = data.load_drift_events(backend=data.FEATURE_STORE)
+    assert frame["kind"].tolist() == ["data"]
+
+    use_fake_project(monkeypatch, {"drift_log": table.head(1)})
+    frame = data.load_drift_events(backend=data.FEATURE_STORE)
+    assert frame.empty and list(frame.columns) == data.COLUMNS["drift_events"]
+    assert frame.attrs == {"source": data.FEATURE_STORE}
 
 
 def test_current_alerts_drop_old_ones():

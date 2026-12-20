@@ -1,6 +1,5 @@
 """Page frame shared by all pages: banner, cached loading, notes and footer."""
 
-import os
 from pathlib import Path
 
 import pandas as pd
@@ -35,13 +34,6 @@ _LOADERS = {
 }
 
 
-@st.cache_data(ttl=600, show_spinner="Choosing the data source")
-def _backend(requested: str, allow_sample: str) -> str:
-    return data.active_backend(
-        {data.BACKEND_VARIABLE: requested, data.ALLOW_SAMPLE_VARIABLE: allow_sample}
-    )
-
-
 @st.cache_data(ttl=600, show_spinner="Loading data")
 def _load(name: str, backend: str) -> pd.DataFrame:
     return _LOADERS[name](backend=backend)
@@ -54,7 +46,7 @@ def start(title: str) -> None:
 
 def load(*names: str) -> list[pd.DataFrame]:
     """The named frames from one backend, with the sample banner and any problems."""
-    backend = _backend(data.requested_backend(), os.environ.get(data.ALLOW_SAMPLE_VARIABLE, ""))
+    backend = data.requested_backend()
     if backend == data.SAMPLE:
         st.warning("SAMPLE DATA, not real forecasts")
     frames = [_load(name, backend) for name in names]
@@ -69,6 +61,12 @@ def load(*names: str) -> list[pd.DataFrame]:
                 f"The {label} table has no column(s): {', '.join(frame.attrs['missing'])}."
             )
     return frames
+
+
+def no_data(frame: pd.DataFrame, what: str) -> None:
+    """Say that there is nothing yet; a failed read has already shown its error."""
+    if "problem" not in frame.attrs:
+        st.info(f"No data yet: {what}")
 
 
 def local_text(value) -> str:

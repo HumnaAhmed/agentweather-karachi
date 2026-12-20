@@ -9,7 +9,7 @@ common.start("Drift")
 [events] = common.load("drift_events")
 
 if events.empty:
-    st.info("No drift events have been recorded.")
+    common.no_data(events, "no drift checks have been recorded.")
 else:
     common.show_table(events)
 

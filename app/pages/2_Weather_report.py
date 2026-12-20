@@ -10,7 +10,7 @@ common.start("Weather report")
 [report] = common.load("weather_report")
 
 if report.empty:
-    st.info("No weather report has been written yet.")
+    common.no_data(report, "no weather report has been written.")
 else:
     latest = report.iloc[0]
     with st.container(border=True):
