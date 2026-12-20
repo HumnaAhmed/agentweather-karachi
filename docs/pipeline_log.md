@@ -602,3 +602,10 @@
   cold, heavy rain and strong wind. See `docs/alert_rules.md`.
 - Thresholds from `scripts/alert_thresholds.py` are proposed, to be confirmed by
   Humna.
+
+## Drift functions (20 December 2026)
+
+- `drift.py` has PSI, the KS test and the RMSE error ratio;
+  `scripts/drift_explore.py` measured their week-to-week size over two years.
+- The usual PSI cutoff of 0.25 would fire in every week here. Candidate sets are
+  in `docs/drift_thresholds.md`, to be chosen and justified by Humna.
