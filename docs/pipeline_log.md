@@ -642,3 +642,10 @@
 - UV category names are credited to Environment and Climate Change Canada.
 - Seen in the browser at 1280 and 390 pixels; at 390 the wind chart labels and
   chart toolbar overlapped and were fixed.
+
+## Training documentation (20 December 2026)
+
+- `docs/training.md` describes the daily run, its rules, how to run it and read
+  the decision table, and its known limitations.
+- The README has a workflow table. Its old statement that ingestion runs at
+  minute 7 was out of date.

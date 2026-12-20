@@ -46,9 +46,17 @@ tables each page reads. The public link will be added after deployment.
 Run `uv run python scripts/live_check.py` to make one Open-Meteo fetcher call.
 It prints the row count and column names only.
 
+## Scheduled workflows
+
+| Workflow | File | Schedule (UTC) | What it does |
+|---|---|---|---|
+| Hourly ingestion | `.github/workflows/ingest.yml` | minutes 17 and 47 of every hour | Writes new hourly data to the Feature Store |
+| Daily training | `.github/workflows/train.yml` | 02:23 and 14:23 | Trains models and registers better ones; see [docs/training.md](docs/training.md) |
+
+Both can also be started manually.
+
 ## Hourly ingestion
 
-The GitHub Action runs hourly at minute 7 UTC and can also be started manually.
 It ingests Karachi hourly weather and air-quality data from the Open-Meteo
 [Forecast API](https://open-meteo.com/en/docs) and
 [Air Quality API](https://open-meteo.com/en/docs/air-quality-api). Hopsworks
