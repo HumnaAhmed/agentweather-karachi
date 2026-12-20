@@ -532,3 +532,10 @@
   `wind_dir`. The baseline was not retained for any target.
 - `precip_prob` has a lower RMSE than the baseline but a higher MAE.
 - After the 16:02 UTC ingestion run the feature table reached 16:00 UTC again.
+
+## Dashboard data layer (20 December 2026)
+
+- `dashboard_data.py` gives each page a frame with fixed columns, from the
+  Feature Store or from marked sample data. See `docs/dashboard.md`.
+- Read-only check: 48 observation rows and 8 registered models were read;
+  `forecast_ledger` and the log tables did not exist and came back empty.
