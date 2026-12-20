@@ -578,3 +578,10 @@
 - Guard 2: ingestion records the client's skip warning and fails the run,
   saying the rows were not materialized. A test calls the client's own check,
   so a changed message fails the tests.
+
+## LLM client with fallbacks and call records (20 December 2026)
+
+- `llm/client.py` tries two Groq models, then the caller's template, and records
+  every attempt. See `docs/llm_fallback.md`.
+- Tested with fake providers only. No real Groq call was made: no
+  `GROQ_API_KEY` was available.
