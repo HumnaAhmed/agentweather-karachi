@@ -499,3 +499,11 @@
   and scores every candidate on the same rows (00, 06, 12, 18 UTC).
 - The LSTM runs 5 fixed epochs and the hurdle model uses threshold 0.55, so
   nothing is fitted or chosen on validation rows.
+
+## Next 24 hours forecast (20 December 2026)
+
+- `forecast.py` forecasts each target from the newest 24 feature rows, and
+  `scripts/forecast_now.py` prints them and warns when the newest row is old.
+- Found on 20 December: the `karachi_features` materialization job started at
+  05:43 UTC ended KILLED after about 10 hours. The ingestion runs in between
+  logged success although the offline table stayed at 01:00 UTC. Not fixed.
