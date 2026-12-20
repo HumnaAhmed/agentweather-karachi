@@ -1,0 +1,97 @@
+import pandas as pd
+import pytest
+
+from agentweather import alerts, logstore
+
+
+HOURS = pd.date_range("2026-12-20 00:00", periods=24, freq="h", tz="UTC")
+
+
+def forecast(**series):
+    """A synthetic 24 hour forecast; a number is repeated, a list starts the day."""
+    parts = []
+    for metric, values in series.items():
+        if not isinstance(values, list):
+            values = [values]
+        values = values + [values[-1]] * (24 - len(values))
+        parts.append(
+            pd.DataFrame({"target_time_utc": HOURS, "metric": metric, "value": values})
+        )
+    return pd.concat(parts, ignore_index=True)
+
+
+CALM = {
+    "aqi": 60, "uv_index": 2, "temperature_c": 25, "precip_mm": 0,
+    "precip_prob": 0, "wind_speed": 3,
+}
+
+
+def test_a_calm_day_raises_nothing():
+    assert alerts.evaluate(forecast(**CALM)) == []
+
+
+@pytest.mark.parametrize(
+    "value, level",
+    [(100.4, None), (100.5, "info"), (150, "info"), (151, "warning"), (201, "severe")],
+)
+def test_aqi_levels(value, level):
+    found = alerts.evaluate(forecast(aqi=value))
+    assert [a["level"] for a in found] == ([level] if level else [])
+
+
+@pytest.mark.parametrize(
+    "value, level", [(5.4, None), (6, "info"), (8, "warning"), (11, "severe")]
+)
+def test_uv_levels(value, level):
+    found = alerts.evaluate(forecast(uv_index=value))
+    assert [a["level"] for a in found] == ([level] if level else [])
+
+
+@pytest.mark.parametrize(
+    "value, level",
+    [(34.5, None), (34.6, "info"), (35.7, "warning"), (37.3, "severe"),
+     (15.3, None), (15.2, "info"), (14.5, "warning"), (12.6, "severe")],
+)
+def test_heat_and_cold(value, level):
+    found = alerts.evaluate(forecast(temperature_c=value))
+    assert [a["level"] for a in found] == ([level] if level else [])
+
+
+@pytest.mark.parametrize(
+    "value, level", [(5.4, None), (5.5, "info"), (5.9, "warning"), (6.5, "severe")]
+)
+def test_strong_wind(value, level):
+    found = alerts.evaluate(forecast(wind_speed=value))
+    assert [a["level"] for a in found] == ([level] if level else [])
+
+
+@pytest.mark.parametrize(
+    "amount, chance, level",
+    [(1.0, 64, "info"), (7.0, 90, "warning"), (16.0, 90, "severe"),
+     (16.0, 63, None), (0.9, 100, None)],
+)
+def test_heavy_rain_needs_amount_and_probability(amount, chance, level):
+    found = alerts.evaluate(forecast(precip_mm=amount, precip_prob=chance))
+    assert [a["level"] for a in found] == ([level] if level else [])
+
+
+def test_rain_amount_and_probability_must_be_in_the_same_hour():
+    assert alerts.evaluate(forecast(precip_mm=[5, 0], precip_prob=[0, 90])) == []
+    assert alerts.evaluate(forecast(precip_mm=5)) == []
+
+
+def test_the_record_gives_peak_hours_and_reason():
+    [alert] = alerts.evaluate(forecast(aqi=[60, 160, 170, 120, 60]), created_at=5)
+    assert alert["level"] == "warning"
+    assert (alert["peak_value"], alert["threshold"], alert["created_at"]) == (170, 151, 5)
+    assert alert["first_hour"] == int(HOURS[1].timestamp())
+    assert alert["last_hour"] == int(HOURS[2].timestamp())
+    assert alert["hours"] == "Sun 06:00 to Sun 07:00"
+    assert alert["reason"] == (
+        "US AQI reaches 170; the warning limit is 151 or higher (Unhealthy)."
+    )
+    assert len(logstore.to_frame("alert_log", [alert])) == 1
+
+
+def test_missing_values_are_ignored():
+    assert alerts.evaluate(forecast(aqi=float("nan"), wind_speed=3)) == []

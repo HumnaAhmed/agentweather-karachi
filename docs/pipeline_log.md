@@ -595,3 +595,10 @@
   deleted without Spark.
 - For the dashboard: skip rows dated 2000, and count only `status == "success"`
   rows with a fallback level above 0 as fallbacks (every attempt is a row).
+
+## Alert rules (20 December 2026)
+
+- `alerts.py` turns a 24 hour forecast into `alert_log` rows for AQI, UV, heat,
+  cold, heavy rain and strong wind. See `docs/alert_rules.md`.
+- Thresholds from `scripts/alert_thresholds.py` are proposed, to be confirmed by
+  Humna.
