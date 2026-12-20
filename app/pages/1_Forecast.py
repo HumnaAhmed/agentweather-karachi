@@ -1,0 +1,154 @@
+"""The next 24 hours of all eight metrics."""
+
+import pandas as pd
+import plotly.graph_objects as go
+import streamlit as st
+from plotly.subplots import make_subplots
+
+import common
+from agentweather import dashboard_data as data
+
+
+AQI_COLOURS = ("#00e400", "#ffff00", "#ff7e00", "#ff0000", "#8f3f97", "#7e0023")
+UV_COLOURS = ("#289500", "#f7e400", "#f85900", "#d8001d", "#6b49c8")
+HOVER = "%{x|%a %H:%M} Karachi<br>%{customdata} UTC<br>%{y:.2f}<extra>%{fullData.name}</extra>"
+
+
+def times(rows: pd.DataFrame) -> dict:
+    """Karachi time on the axis (without a zone, so Plotly keeps it) and UTC for the tooltip."""
+    return {
+        "x": data.to_local(rows["target_time_utc"]).dt.tz_localize(None),
+        "customdata": rows["target_time_utc"].dt.strftime("%d %b %H:%M"),
+    }
+
+
+def line(rows: pd.DataFrame, metric: str, **options) -> go.Scatter:
+    return go.Scatter(
+        y=rows["value"], name=common.LABELS[metric], mode="lines+markers",
+        hovertemplate=HOVER, **times(rows), **options,
+    )
+
+
+def show(figure: go.Figure, title: str) -> None:
+    figure.update_layout(
+        title=title, height=320, margin={"l": 10, "r": 10, "t": 50, "b": 10},
+        xaxis_title="Karachi time", legend={"orientation": "h", "y": 1.12, "x": 1, "xanchor": "right"},
+    )
+    st.plotly_chart(figure, width="stretch")
+
+
+def add_bands(figure: go.Figure, categories, colours, highest: float) -> None:
+    lower = 0
+    for (upper, label), colour in zip(categories, colours):
+        if lower >= highest:
+            break
+        top = min(upper, highest)
+        # A sliver at the top of the chart has no room for its name.
+        named = {"annotation_text": label, "annotation_position": "top left"}
+        figure.add_hrect(
+            y0=lower, y1=top, fillcolor=colour, opacity=0.18, line_width=0, layer="below",
+            **(named if top - lower >= highest * 0.08 else {}),
+        )
+        lower = upper
+    figure.update_yaxes(range=[0, highest])
+
+
+def model_note(rows: pd.DataFrame) -> None:
+    last = rows.iloc[-1]
+    version = "unknown" if pd.isna(last["model_version"]) else int(last["model_version"])
+    st.caption(
+        f"{common.LABELS[last['metric']]}: model {last['model_name']}, version {version}. "
+        "Forecast made from data up to "
+        f"{common.local_text(last['origin_time_utc'])}."
+    )
+
+
+common.start("24 hour forecast")
+forecast, observations = common.load("forecast", "observations")
+
+age = data.age_hours(observations["timestamp_utc"])
+if age is None:
+    st.info("There are no observations, so the age of the data is unknown.")
+elif data.is_stale(age):
+    st.warning(f"The newest observation is {age:.0f} hours old, so the forecast may be out of date.")
+
+if forecast.empty:
+    st.info("There is no forecast to show yet.")
+else:
+    now = pd.Timestamp.now(tz="UTC")
+    if forecast["target_time_utc"].max() < now:
+        st.warning("All the hours of this forecast are already past.")
+    by_metric = {metric: rows for metric, rows in forecast.groupby("metric")}
+
+    for metric in ("aqi", "temperature_c", "precip", "humidity_pct", "uv_index", "wind"):
+        if metric == "precip":
+            amount, chance = by_metric.get("precip_mm"), by_metric.get("precip_prob")
+            if amount is None and chance is None:
+                st.info("No precipitation forecast.")
+                continue
+            figure = make_subplots(specs=[[{"secondary_y": True}]])
+            if amount is not None:
+                figure.add_trace(go.Bar(
+                    y=amount["value"], name=common.LABELS["precip_mm"],
+                    hovertemplate=HOVER, **times(amount),
+                ))
+                figure.update_yaxes(
+                    title_text="mm", range=[0, max(1.0, amount["value"].max() * 1.2)],
+                    secondary_y=False,
+                )
+            if chance is not None:
+                figure.add_trace(line(chance, "precip_prob"), secondary_y=True)
+                figure.update_yaxes(
+                    title_text="%", range=[0, 100], tickmode="array",
+                    tickvals=[0, 25, 50, 75, 100], showgrid=False, secondary_y=True,
+                )
+            show(figure, "Precipitation")
+            for rows in (amount, chance):
+                if rows is not None:
+                    model_note(rows)
+        elif metric == "wind":
+            speed, direction = by_metric.get("wind_speed"), by_metric.get("wind_dir")
+            if speed is None:
+                st.info("No wind speed forecast.")
+                continue
+            figure = go.Figure(line(speed, "wind_speed"))
+            if direction is not None:
+                both = speed.merge(direction[["target_time_utc", "value"]],
+                                   on="target_time_utc", suffixes=("", "_dir"))
+                names = both["value_dir"].map(data.compass_name)
+                figure.add_trace(go.Scatter(
+                    y=both["value"] + 0.6, mode="markers+text", name="Direction it blows to",
+                    text=names, textposition="top center",
+                    marker={"symbol": "arrow", "size": 14,
+                            "angle": both["value_dir"].map(data.arrow_angle)},
+                    hovertext="from " + names, hoverinfo="text",
+                    x=times(both)["x"],
+                ))
+            figure.update_yaxes(range=[0, speed["value"].max() + 1.8], title_text="m/s")
+            show(figure, "Wind (labels give where it comes from)")
+            for rows in (speed, direction):
+                if rows is not None:
+                    model_note(rows)
+        else:
+            rows = by_metric.get(metric)
+            if rows is None:
+                st.info(f"No {common.LABELS[metric]} forecast.")
+                continue
+            figure = go.Figure(line(rows, metric))
+            if metric == "aqi":
+                add_bands(figure, data.AQI_CATEGORIES, AQI_COLOURS,
+                          max(160, rows["value"].max() * 1.15))
+            elif metric == "uv_index":
+                add_bands(figure, data.UV_CATEGORIES, UV_COLOURS,
+                          max(8, rows["value"].max() * 1.15))
+            show(figure, common.LABELS[metric])
+            model_note(rows)
+
+    st.subheader("Numbers")
+    table = data.forecast_table(forecast).rename(columns={
+        **common.LABELS, "local_time": "Karachi time", "aqi_category": "AQI category",
+        "uv_category": "UV category", "rain": "Rain", "wind_from": "Wind from",
+    })
+    st.dataframe(table, hide_index=True, width="stretch")
+
+common.footer()

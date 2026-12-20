@@ -12,6 +12,7 @@ import io
 import math
 import os
 import re
+import threading
 from pathlib import Path
 
 import numpy as np
@@ -80,6 +81,11 @@ COMPASS = (
 )
 
 EDA_OTHER = "across metrics"
+
+# Seen on 20 December 2026: reads that failed once and worked on the next try.
+READ_ATTEMPTS = 2
+# One read at a time: viewers share the login, and hiding output is process-wide.
+_READ_LOCK = threading.Lock()
 
 
 def requested_backend(env=None) -> str:
@@ -164,17 +170,25 @@ def _read_group(name: str) -> pd.DataFrame | None:
         return group.read(dataframe_type="pandas")
 
 
+def _from_feature_store(name: str, read) -> pd.DataFrame:
+    """read() as a documented frame, or an empty one that names the error type."""
+    for attempt in range(READ_ATTEMPTS):
+        try:
+            with _READ_LOCK:
+                return conform(read(), name, FEATURE_STORE)
+        except Exception as error:
+            # Only the type: client messages can carry hosts and project names.
+            problem = type(error).__name__
+    result = conform(None, name, FEATURE_STORE)
+    result.attrs["problem"] = problem
+    return result
+
+
 def _load(name: str, backend: str | None) -> pd.DataFrame:
     backend = backend or active_backend()
     if backend == SAMPLE:
         return conform(sample_frame(name), name, SAMPLE)
-    try:
-        return conform(_read_group(name), name, FEATURE_STORE)
-    except Exception as error:
-        # Only the type: client messages can carry hosts and project names.
-        result = conform(None, name, FEATURE_STORE)
-        result.attrs["problem"] = type(error).__name__
-        return result
+    return _from_feature_store(name, lambda: _read_group(name))
 
 
 def _ordered(frame: pd.DataFrame, by: list[str], ascending: bool = True) -> pd.DataFrame:
@@ -261,12 +275,7 @@ def load_model_table(backend: str | None = None) -> pd.DataFrame:
     backend = backend or active_backend()
     if backend == SAMPLE:
         return conform(sample_frame("model_table"), "model_table", SAMPLE)
-    try:
-        return conform(_registry_rows(), "model_table", FEATURE_STORE)
-    except Exception as error:
-        result = conform(None, "model_table", FEATURE_STORE)
-        result.attrs["problem"] = type(error).__name__
-        return result
+    return _from_feature_store("model_table", _registry_rows)
 
 
 def sample_frame(name: str, now: pd.Timestamp | None = None) -> pd.DataFrame:
@@ -525,3 +534,34 @@ def eda_figures(folder: Path) -> dict[str, list[Path]]:
         )
         groups[metric].append(path)
     return {metric: paths for metric, paths in groups.items() if paths}
+
+
+def forecast_table(forecast: pd.DataFrame) -> pd.DataFrame:
+    """One row per target hour (Karachi time), with words for AQI, UV, rain and wind."""
+    values = forecast.pivot_table(
+        index="target_time_utc", columns="metric", values="value", aggfunc="last"
+    )
+    values = values.reindex(columns=list(TARGET_COLUMNS))
+    table = values.round(2)
+    table.columns.name = None
+    table["aqi_category"] = values["aqi"].map(aqi_category)
+    table["uv_category"] = values["uv_index"].map(uv_category)
+    table["rain"] = [
+        rain_wording(amount, chance)
+        for amount, chance in zip(values["precip_mm"], values["precip_prob"])
+    ]
+    table["wind_from"] = values["wind_dir"].map(compass_name)
+    table.insert(0, "local_time", to_local(values.index.to_series()).dt.strftime("%a %d %b %H:%M"))
+    order = [
+        "local_time", "aqi", "aqi_category", "temperature_c", "rain", "precip_mm",
+        "precip_prob", "humidity_pct", "uv_index", "uv_category", "wind_speed",
+        "wind_from", "wind_dir",
+    ]
+    return table[order].reset_index(drop=True)
+
+
+def rmse_improvement(model_table: pd.DataFrame) -> pd.Series:
+    """Percent by which each champion's RMSE is below the baseline's, by target."""
+    rows = model_table.set_index("target")
+    baseline = rows["baseline_rmse"].where(rows["baseline_rmse"] > 0)
+    return ((1 - rows["rmse"] / baseline) * 100).dropna()

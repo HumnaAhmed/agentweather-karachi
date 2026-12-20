@@ -269,3 +269,45 @@ def test_module_needs_no_streamlit_or_plotly():
     )
     done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
     assert done.stdout.strip() == "[]"
+
+
+def test_forecast_table_has_words_and_local_time():
+    forecast = data.conform(
+        pd.DataFrame(
+            {
+                "target_time_utc": [NOW] * 3,
+                "metric": ["aqi", "wind_dir", "precip_prob"],
+                "value": [151.0, 270.0, 30.0],
+            }
+        ),
+        "forecast",
+        data.SAMPLE,
+    )
+    row = data.forecast_table(forecast).iloc[0]
+    assert row["local_time"] == "Sun 20 Dec 17:00"
+    assert (row["aqi_category"], row["wind_from"]) == ("Unhealthy", "W")
+    assert row["rain"] == "Small chance of rain"
+    assert pd.isna(row["uv_category"]) and pd.isna(row["temperature_c"])
+
+
+def test_rmse_improvement_skips_a_zero_baseline():
+    table = pd.DataFrame(
+        {"target": ["aqi", "precip_mm"], "rmse": [8.0, 0.1], "baseline_rmse": [10.0, 0.0]}
+    )
+    assert data.rmse_improvement(table).round(6).to_dict() == {"aqi": 20.0}
+
+
+def test_a_read_that_fails_once_is_tried_again(monkeypatch):
+    use_fake_project(monkeypatch, {"forecast_ledger": ledger(NOW, 80.0)})
+    working = data._project
+    attempts = []
+
+    def flaky():
+        attempts.append(1)
+        if len(attempts) == 1:
+            raise TimeoutError
+        return working()
+
+    monkeypatch.setattr(data, "_project", flaky)
+    frame = data.load_forecast(backend=data.FEATURE_STORE)
+    assert len(frame) == 1 and "problem" not in frame.attrs

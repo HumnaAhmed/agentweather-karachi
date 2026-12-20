@@ -539,3 +539,10 @@
   Feature Store or from marked sample data. See `docs/dashboard.md`.
 - Read-only check: 48 observation rows and 8 registered models were read;
   `forecast_ledger` and the log tables did not exist and came back empty.
+
+## Dashboard pages (20 December 2026)
+
+- `app/streamlit_app.py` and seven pages under `app/pages/`.
+- A real read failed once in the query service and `observations` also failed
+  with `FileExistsError` while two test processes logged in together. Reads now
+  run one at a time and are tried twice; a failed read is not cached.
