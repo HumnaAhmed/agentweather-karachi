@@ -49,12 +49,18 @@ class FittedHurdle:
 
 def fit_hurdle(
     train: pd.DataFrame,
-    validation: pd.DataFrame,
+    validation: pd.DataFrame | None = None,
     *,
     settings: list[dict] | None = None,
+    threshold: float | None = None,
     n_estimators: int = 100,
 ) -> FittedHurdle:
-    """Choose the forest setting and the threshold by validation MAE."""
+    """Choose the forest setting and the threshold by validation MAE.
+
+    Without validation rows, one fixed setting and threshold must be given.
+    """
+    if validation is None and (threshold is None or len(settings or []) != 1):
+        raise ValueError("A fixed fit needs one setting and a threshold.")
     features = input_columns(train)
     rows = train.dropna(subset=features)
     inputs = rows[features].astype(float)
@@ -68,10 +74,13 @@ def fit_hurdle(
         regressor = RandomForestRegressor(**shared).fit(inputs[wet], amount[wet])
         classifier.n_jobs = regressor.n_jobs = 1
         model = FittedHurdle(params, 0.0, features, classifier, regressor)
-        threshold, error = best_threshold(
+        if validation is None:
+            model.threshold = threshold
+            return model
+        chosen, error = best_threshold(
             model.wet_probability(validation), model.amount(validation), validation["target_precip_mm"]
         )
         if error < best_error:
-            model.threshold = threshold
+            model.threshold = chosen
             best, best_error = model, error
     return best

@@ -103,7 +103,7 @@ class FittedLstm:
 
 def fit_lstm(
     train: pd.DataFrame,
-    validation: pd.DataFrame,
+    validation: pd.DataFrame | None = None,
     *,
     lookback: int = LOOKBACK,
     units: int = 64,
@@ -144,14 +144,21 @@ def fit_lstm(
         ]
     )
     model.compile(optimizer="adam", loss="mse")
+    stopping = {}
+    if validation is not None:
+        stopping = {
+            "validation_data": (fitted.windows(validation), scaled_targets(validation)),
+            "callbacks": [
+                keras.callbacks.EarlyStopping(patience=patience, restore_best_weights=True)
+            ],
+        }
     history = model.fit(
         fitted.windows(train),
         scaled_targets(train),
-        validation_data=(fitted.windows(validation), scaled_targets(validation)),
         epochs=max_epochs,
         batch_size=batch_size,
-        callbacks=[keras.callbacks.EarlyStopping(patience=patience, restore_best_weights=True)],
         verbose=verbose,
+        **stopping,
     )
     fitted.model = model
     fitted.history = history.history

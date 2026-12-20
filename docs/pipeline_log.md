@@ -491,3 +491,11 @@
 - `RestAPIError` is now retried for HTTP 500, 502, 503 and 504 only. The log
   records the status code and the Hopsworks error code, never the message.
 - Whether the failure above would have been retried is unknown.
+
+## Daily training: fixed config and training code (20 December 2026)
+
+- `model_config.py` and `docs/model_config.md` hold the fixed settings.
+- `training.py` reads `karachi_features` version 2, splits off the last 30 days
+  and scores every candidate on the same rows (00, 06, 12, 18 UTC).
+- The LSTM runs 5 fixed epochs and the hurdle model uses threshold 0.55, so
+  nothing is fitted or chosen on validation rows.
