@@ -1,0 +1,43 @@
+name: Daily training
+
+on:
+  schedule:
+    # Twice a day because GitHub often skips or delays schedules. Running twice
+    # is safe: a model is only replaced by a better one.
+    - cron: "23 2 * * *"
+    - cron: "23 14 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: train
+  cancel-in-progress: false
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check that the secrets are set
+        env:
+          HOPSWORKS_API_KEY: ${{ secrets.HOPSWORKS_API_KEY }}
+          HOPSWORKS_PROJECT: ${{ secrets.HOPSWORKS_PROJECT }}
+          HOPSWORKS_HOST: ${{ secrets.HOPSWORKS_HOST }}
+        run: |
+          for name in HOPSWORKS_API_KEY HOPSWORKS_PROJECT HOPSWORKS_HOST; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The repository secret $name is empty or missing."
+              exit 1
+            fi
+          done
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv python install 3.12
+      - run: uv sync --locked --group train
+      - run: uv run --locked --group train python scripts/train_daily.py
+        env:
+          HOPSWORKS_API_KEY: ${{ secrets.HOPSWORKS_API_KEY }}
+          HOPSWORKS_PROJECT: ${{ secrets.HOPSWORKS_PROJECT }}
+          HOPSWORKS_HOST: ${{ secrets.HOPSWORKS_HOST }}

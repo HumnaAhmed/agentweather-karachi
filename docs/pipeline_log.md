@@ -623,6 +623,15 @@
   the 2,496 rows of the new window, which favours them in the comparison.
 - `docs/units.md`: wind speed is in m/s.
 
+## Daily training workflow (20 December 2026)
+
+- `.github/workflows/train.yml`: 02:23 and 14:23 UTC and by hand, concurrency
+  group `train`, 45 minute limit, fails first if a Hopsworks secret is empty.
+- `scripts/train_daily.py` stops if the newest feature row is over 6 hours old,
+  and writes the window row counts and decision table to the job summary.
+- The workflow has not been run. `docs/model_registry.md` written on the runner
+  is discarded, because the job commits nothing.
+
 ## Dashboard: test rows, fallback counts, sample switch (20 December 2026)
 
 - The log groups' test rows (`created_at` 946684800) are left out on every page.

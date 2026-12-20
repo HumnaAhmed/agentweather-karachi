@@ -1,6 +1,7 @@
 """Train the candidates, compare them with the registered champions, register winners."""
 
 import argparse
+import os
 import time
 from pathlib import Path
 
@@ -14,6 +15,52 @@ from agentweather.registry import HopsworksModelStore, decide, load_card
 
 
 DOC_PATH = Path(__file__).resolve().parents[1] / "docs" / "model_registry.md"
+MAX_DATA_AGE = pd.Timedelta(hours=6)
+
+
+def check_freshness(frame: pd.DataFrame, now: pd.Timestamp | None = None) -> None:
+    """Stop before training if ingestion has fallen behind."""
+    now = pd.Timestamp.now(tz="UTC") if now is None else now
+    newest = frame["timestamp_utc"].max()
+    if pd.isna(newest) or now - newest > MAX_DATA_AGE:
+        hours = MAX_DATA_AGE / pd.Timedelta(hours=1)
+        raise SystemExit(
+            f"Stale data: the newest row in karachi_features v2 is {newest}, more than "
+            f"{hours:.0f} hours before {now:%Y-%m-%d %H:%M} UTC. Nothing was trained or "
+            "registered. Check the hourly ingestion."
+        )
+
+
+def window_lines(run) -> list[str]:
+    lines = []
+    for days, window in sorted({w.days: w for w in run.windows.values()}.items()):
+        columns = ", ".join(c for c, w in run.windows.items() if w.days == days)
+        lines.append(
+            f"{days} day window: train rows {len(window.train):,}, validation rows "
+            f"{len(window.validation):,}, wet rows {window.wet_rows} ({columns})."
+        )
+    return lines
+
+
+def summary_text(run, decisions, newest: pd.Timestamp, dry_run: bool) -> str:
+    lines = [
+        "## Daily training" + (" (dry run, nothing registered)" if dry_run else ""),
+        "",
+        f"Newest feature row: {newest:%Y-%m-%d %H:%M} UTC.",
+        "",
+        *[f"- {line}" for line in window_lines(run)],
+        "",
+        *decision_table(decisions),
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def write_summary(text: str) -> None:
+    """GitHub shows this file on the run page. Outside GitHub there is none."""
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if path:
+        with open(path, "a", encoding="utf-8") as summary:
+            summary.write(text)
 
 
 def number(value) -> str:
@@ -156,14 +203,12 @@ def main() -> None:
     started = time.perf_counter()
     frame = training.read_features()
     read_seconds = time.perf_counter() - started
+    check_freshness(frame)
     run = training.train_candidates(frame)
     training.save_candidates(run)
 
     print(f"Read {len(frame):,} rows in {read_seconds:.0f} s, newest {frame['timestamp_utc'].max()}.")
-    for days, window in sorted({w.days: w for w in run.windows.values()}.items()):
-        columns = ", ".join(c for c, w in run.windows.items() if w.days == days)
-        print(f"{days} day window: train rows {len(window.train):,}, validation rows "
-              f"{len(window.validation):,}, wet rows {window.wet_rows} ({columns}).")
+    print("\n".join(window_lines(run)))
     print()
     print("\n".join(results_table(run.results)))
     print("\nSeconds per family: " + ", ".join(f"{k} {v:.0f}" for k, v in run.seconds.items()))
@@ -174,6 +219,7 @@ def main() -> None:
     print("\n".join(decision_table(decisions)))
     if not arguments.dry_run:
         DOC_PATH.write_text(registry_document(store, run), encoding="utf-8")
+    write_summary(summary_text(run, decisions, frame["timestamp_utc"].max(), arguments.dry_run))
     print(f"\nTotal {time.perf_counter() - started:.0f} s.")
 
 
