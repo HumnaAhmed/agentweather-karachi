@@ -585,3 +585,13 @@
   every attempt. See `docs/llm_fallback.md`.
 - Tested with fake providers only. No real Groq call was made: no
   `GROQ_API_KEY` was available.
+
+## Six log groups in the Feature Store (20 December 2026)
+
+- `logstore.py` defines the groups and writes them through ingestion's retry and
+  guards. See `docs/feature_store.md`.
+- Each group got one test row (key 1, dated 1 January 2000); all six read back
+  with one row and their materialization jobs succeeded. The rows cannot be
+  deleted without Spark.
+- For the dashboard: skip rows dated 2000, and count only `status == "success"`
+  rows with a fallback level above 0 as fallbacks (every attempt is a row).
