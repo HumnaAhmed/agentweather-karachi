@@ -514,3 +514,10 @@
   its metrics and file, and deleted. No count or size limit was found.
 - `registry.py` keeps one model per target, registers only winners and keeps the
   registered model if it cannot be downloaded.
+
+## Dashboard dependency group (20 December 2026)
+
+- New `app` dependency group with `streamlit` and `plotly`. It is not a default
+  group, so ingestion and the tests workflow do not install it.
+- `uv.lock` only gained lines: 17 packages added, no existing version changed.
+- Test installs into an empty folder worked for Linux and Windows, Python 3.12.

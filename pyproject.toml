@@ -30,6 +30,10 @@ train = [
 dev = [
     "pytest>=9.2.0",
 ]
+app = [
+    "plotly>=7.2.0",
+    "streamlit>=1.68.0",
+]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
