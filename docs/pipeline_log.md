@@ -609,3 +609,16 @@
   `scripts/drift_explore.py` measured their week-to-week size over two years.
 - The usual PSI cutoff of 0.25 would fire in every week here. Candidate sets are
   in `docs/drift_thresholds.md`, to be chosen and justified by Humna.
+
+## Decision rules tightened (20 December 2026)
+
+- Every candidate, SARIMAX included, is scored on all validation rows; scoring
+  SARIMAX on 720 rows instead of 120 added 0.2 s.
+- Rain targets use a longer window until it has 50 wet hours (proposed): 104
+  days and 54 wet hours this time, against 9 wet hours in the last 30 days.
+- A new champion needs an RMSE at least 2 percent lower than the registered one.
+- Live run: `wind_dir` was replaced, v1 ridge (59.93) by v2 lstm (56.70), and
+  `load_champions` returned version 2. The other seven were kept.
+- The registered `precip_mm` and `precip_prob` models were trained on 1,761 of
+  the 2,496 rows of the new window, which favours them in the comparison.
+- `docs/units.md`: wind speed is in m/s.

@@ -14,6 +14,8 @@ from dataclasses import dataclass
 from importlib.metadata import version as library_version
 from pathlib import Path
 
+import pandas as pd
+
 from agentweather import model_config as config
 from agentweather.config import TARGET_COLUMNS
 from agentweather.forecast import Champion, model_name
@@ -21,6 +23,7 @@ from agentweather.lstm import INPUT_NAMES
 from agentweather.models_ml import RANDOM_STATE
 from agentweather.predictors import load_predictor, save_predictor
 from agentweather.sources._common import TIME_COLUMN
+from agentweather.splits import HORIZON
 from agentweather.store import login
 from agentweather.training import TrainingRun, score_rows
 
@@ -75,6 +78,8 @@ class Decision:
     reason: str
     version_after: int | None
     artifact_bytes: int | None
+    validation_rows: int = 0
+    wet_rows: int = 0
 
 
 def _finite(value) -> float | None:
@@ -101,13 +106,15 @@ def _input_columns(predictor) -> list[str]:
 
 def model_card(run: TrainingRun, predictor, metrics: dict, baseline: dict) -> dict:
     """Describes a model. It holds nothing from the environment."""
+    window = run.windows[predictor.column]
     return {
         "target": predictor.column,
         "family": predictor.family,
         "input_columns": _input_columns(predictor),
         "output_name": f"target_{predictor.column}",
-        "training_window": _window(run.train),
-        "validation_window": _window(run.validation) | {"rows_scored": len(run.scored)},
+        "training_window": _window(window.train),
+        "validation_window": _window(window.validation)
+        | {"rows_scored": len(window.scored), "wet_rows": window.wet_rows},
         "data_snapshot_time": run.frame[TIME_COLUMN].max().isoformat(),
         "validation_metrics": {name: _finite(metrics[name]) for name in METRICS},
         "baseline_metrics": {name: _finite(baseline[name]) for name in METRICS},
@@ -129,15 +136,23 @@ def folder_bytes(folder: Path) -> int:
     return sum(path.stat().st_size for path in folder.rglob("*") if path.is_file())
 
 
-def _current_rmse(run: TrainingRun, store, name: str, version: int, workdir: Path):
-    """Score the registered model: (family, rmse, problem). Download errors propagate."""
-    folder = store.download(name, version, workdir / "current")
+def _current_rmse(run: TrainingRun, store, column: str, version: int, workdir: Path):
+    """Score the registered model: (family, rmse, rows it trained on, problem).
+
+    Download errors propagate.
+    """
+    folder = store.download(model_name(column), version, workdir / "current")
+    window = run.windows[column]
     try:
         predictor = load_predictor(folder)
-        rmse = score_rows(predictor, run.frame, run.scored)["rmse"]
+        rmse = score_rows(predictor, run.frame, window.scored)["rmse"]
+        card = json.loads((folder / CARD_FILE).read_text(encoding="utf-8"))
+        # Training targets reach 24 hours past the last training row.
+        reached = pd.Timestamp(card["training_window"]["last"]) + HORIZON
+        seen = int((run.frame[TIME_COLUMN].iloc[window.scored] <= reached).sum())
     except Exception as error:
-        return None, None, type(error).__name__
-    return predictor.family, rmse, None
+        return None, None, 0, type(error).__name__
+    return predictor.family, rmse, seen, None
 
 
 def decide_target(
@@ -146,6 +161,7 @@ def decide_target(
     rows = run.results.loc[run.results["target"] == column].set_index("family")
     family = rows.index[rows["champion"]][0]
     candidate = rows.loc[family]
+    window = run.windows[column]
     predictor = run.predictors[column, family]
     name = model_name(column)
 
@@ -157,16 +173,26 @@ def decide_target(
             win, reason = True, "first registration"
         else:
             try:
-                old_family, old_rmse, problem = _current_rmse(run, store, name, version, workdir)
+                old_family, old_rmse, seen, problem = _current_rmse(
+                    run, store, column, version, workdir
+                )
             except Exception as error:
                 # Probably the network; do not overwrite a model that was never looked at.
                 win, reason = False, f"registered model not downloaded ({type(error).__name__})"
             else:
-                if problem:
+                if not window.enough_wet:
+                    win = False
+                    reason = f"only {window.wet_rows} wet rows in {window.days} days"
+                elif problem:
                     win, reason = True, f"registered model could not be scored ({problem})"
                 else:
-                    win = bool(candidate["rmse"] < old_rmse - margin)
-                    reason = "lower RMSE" if win else "not lower than the registered RMSE"
+                    win = bool(candidate["rmse"] < old_rmse * (1 - margin))
+                    reason = f"RMSE lower by {margin:.0%} or more" if win else (
+                        f"RMSE not lower by {margin:.0%}"
+                    )
+                    if seen:
+                        # An advantage for the old model, so say so.
+                        reason += f"; registered model trained on {seen} of these rows"
 
         card = model_card(run, predictor, candidate, rows.loc["baseline"])
         artifact = workdir / "new"
@@ -187,7 +213,7 @@ def decide_target(
             action = {"registered": "would register", "replaced": "would replace"}[action]
     return Decision(
         column, version, old_family, old_rmse, family, float(candidate["rmse"]),
-        action, reason, after, size,
+        action, reason, after, size, len(window.scored), window.wet_rows,
     )
 
 

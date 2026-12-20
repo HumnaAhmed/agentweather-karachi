@@ -62,7 +62,7 @@ def test_candidates_are_scored_on_the_same_rows():
 
     assert set(run.results["family"]) == {"baseline", "ridge"}
     assert len(run.results) == 16
-    assert len(run.scored) == 30 * 4
+    assert len(run.windows["aqi"].scored) == 30 * 24
     assert run.results.groupby("target")["champion"].sum().eq(1).all()
     assert isinstance(run.predictors["aqi", "baseline"], BaselinePredictor)
 
@@ -92,3 +92,40 @@ def test_a_gap_in_the_hours_is_refused():
 
     with pytest.raises(ValueError, match="gaps"):
         training.ordered_hourly(frame)
+
+
+def rainy_frame(wet_hours, days=260):
+    """Dry except for the given hours, counted back from the newest target."""
+    frame = make_frame(24 * days)
+    frame["target_precip_mm"] = np.where(frame["is_forecast_row"], np.nan, 0.0)
+    newest = len(frame) - 25
+    frame.loc[[newest - hour for hour in wet_hours], "target_precip_mm"] = 1.0
+    return frame
+
+
+def test_a_wet_month_keeps_the_30_day_window():
+    frame = rainy_frame(range(0, 600, 10))
+
+    assert training.validation_days(frame, "precip_mm") == (30, True)
+
+
+def test_a_dry_month_stretches_the_rain_window_only():
+    # 50 wet hours that start 70 days before the newest row.
+    frame = rainy_frame(range(24 * 70, 24 * 70 + 50))
+
+    days, enough = training.validation_days(frame, "precip_prob")
+    window = training.make_window(frame, "precip_prob")
+
+    assert (days, enough) == (73, True)
+    assert window.wet_rows >= 50
+    assert len(window.validation) == 24 * 73
+    assert window.train["timestamp_utc"].max() + pd.Timedelta(hours=24) < window.validation["timestamp_utc"].min()
+    assert training.validation_days(frame, "aqi") == (30, True)
+
+
+def test_not_enough_rain_in_180_days():
+    frame = rainy_frame(range(0, 20))
+
+    assert training.validation_days(frame, "precip_mm") == (180, False)
+    window = training.make_window(frame, "precip_mm")
+    assert (window.days, window.wet_rows, window.enough_wet) == (180, 20, False)

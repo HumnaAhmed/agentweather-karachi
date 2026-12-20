@@ -7,14 +7,17 @@ The daily run does not search. These values are in
 
 - Validation is the last 30 days of rows that have a target. Training is every
   row before it, with a 24 hour gap. Nothing is fitted on validation rows.
-- Every candidate is scored on the validation rows at 00, 06, 12 and 18 UTC,
-  the origins SARIMAX was evaluated on before. `SCORING_HOURS = None` in the
-  config scores all rows instead. RMSE on all rows is also reported.
+- For `precip_mm` and `precip_prob` the window is stretched back, up to 180 days,
+  until it has 50 wet hours (proposed). Each window length has its own training
+  split, including its own LSTM.
+- Every candidate, SARIMAX included, is scored on all validation rows
+  (`SCORING_HOURS = None`). One SARIMAX filter pass yields every origin.
 - A candidate is eligible when its RMSE is below the baseline's. The champion is
   the eligible one with the lowest RMSE, otherwise the baseline. A tie goes to
   the earlier of ridge, random_forest, sarimax, lstm, hurdle_rf.
-- A champion replaces the registered model only if its RMSE is lower than the
-  registered model's on the same rows by more than the margin (0).
+- A champion replaces the registered model only if its RMSE is at least 2 percent
+  lower on the same rows (`REPLACEMENT_MARGIN = 0.02`). With too few wet hours
+  the registered model is kept. A first registration needs neither.
 
 ## Settings
 

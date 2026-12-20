@@ -8,7 +8,7 @@ from sklearn.dummy import DummyRegressor
 
 from agentweather import registry
 from agentweather.predictors import BaselinePredictor, RowPredictor
-from agentweather.training import TrainingRun
+from agentweather.training import TrainingRun, Window
 
 
 SECRET = "very-secret-value"
@@ -43,7 +43,7 @@ def constant(value):
     return RowPredictor("aqi", "ridge", model)
 
 
-def make_run(candidate):
+def make_run(candidate, *, enough_wet=True):
     """Actual target is always 10; the baseline says 14, so its RMSE is 4."""
     times = pd.date_range("2026-01-01", periods=10, freq="h", tz="UTC")
     frame = pd.DataFrame({"timestamp_utc": times, "aqi": 14.0, "target_aqi": 10.0})
@@ -59,11 +59,12 @@ def make_run(candidate):
             for f, v in rmse.items()
         ]
     )
-    return TrainingRun(frame, frame.iloc[:5], frame.iloc[5:], list(range(5, 10)), predictors, results, {})
+    window = Window(frame.iloc[:5], frame.iloc[5:], list(range(5, 10)), 30, 0, enough_wet)
+    return TrainingRun(frame, {"aqi": window}, predictors, results, {})
 
 
-def decide(store, candidate, **options):
-    (decision,) = registry.decide(make_run(candidate), store, **options)
+def decide(store, candidate, enough_wet=True, **options):
+    (decision,) = registry.decide(make_run(candidate, enough_wet=enough_wet), store, **options)
     return decision
 
 
@@ -97,10 +98,30 @@ def test_an_equal_or_worse_candidate_is_not_registered(store, candidate):
     assert (decision.action, decision.version_after) == ("kept", 1)
 
 
-def test_the_margin_must_be_exceeded(store):
+def test_an_improvement_below_two_percent_is_not_enough(store):
     decide(store, 12.0)
 
-    assert decide(store, 11.5, margin=0.5).action == "kept"
+    # RMSE 1.97 is 1.5 percent below 2.0; 1.95 is 2.5 percent below.
+    assert decide(store, 11.97).action == "kept"
+    assert decide(store, 11.95).action == "replaced"
+
+
+def test_too_few_wet_rows_keep_the_registered_model(store):
+    first = decide(store, 12.0, enough_wet=False)
+    second = decide(store, 10.5, enough_wet=False)
+
+    assert first.action == "registered"
+    assert (second.action, second.version_after) == ("kept", 1)
+    assert "wet rows" in second.reason
+
+
+def test_rows_the_old_model_trained_on_are_reported(store):
+    decide(store, 12.0)
+
+    decision = decide(store, 13.0)
+
+    # The fake split has no 24 hour gap, so all 5 scored rows count as seen.
+    assert "trained on 5 of these rows" in decision.reason
 
 
 def test_the_baseline_is_registered_and_retained(store):

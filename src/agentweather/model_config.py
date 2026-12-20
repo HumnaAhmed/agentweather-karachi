@@ -3,17 +3,20 @@
 docs/model_config.md says where each value came from.
 """
 
-from agentweather.sarimax import ORIGIN_HOURS
-
-
 # Order matters: an exact tie in RMSE goes to the earlier family.
 FAMILIES = ("baseline", "ridge", "random_forest", "sarimax", "lstm", "hurdle_rf")
 
 VALIDATION_DAYS = 30
 # Hours of the day (UTC) whose validation rows are scored; None scores every row.
-SCORING_HOURS = ORIGIN_HOURS
-# A new champion needs an RMSE below the registered one by more than this.
-REPLACEMENT_MARGIN = 0.0
+SCORING_HOURS = None
+# A new champion needs an RMSE below the registered one by more than this share.
+REPLACEMENT_MARGIN = 0.02
+
+# Rain targets are zero most of the time, so their window is stretched back until
+# it holds this many wet hours. Proposed value; see docs/model_registry.md.
+SPARSE_TARGETS = ("precip_mm", "precip_prob")
+MIN_WET_ROWS = 50
+MAX_VALIDATION_DAYS = 180
 
 RIDGE_ALPHA = {
     "aqi": 1780.0,
