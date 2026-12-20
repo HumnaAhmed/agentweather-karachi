@@ -521,3 +521,14 @@
   group, so ingestion and the tests workflow do not install it.
 - `uv.lock` only gained lines: 17 packages added, no existing version changed.
 - Test installs into an empty folder worked for Linux and Windows, Python 3.12.
+
+## First registry run (20 December 2026)
+
+- Dry run, real run and a second real run of `scripts/train_daily.py` on 17,762
+  rows, newest 01:00 UTC. All 8 targets were registered as version 1; the second
+  run kept all of them, as expected on unchanged data.
+- Champions: LSTM for `aqi`, `precip_prob`, `humidity_pct`, `wind_speed`; Random
+  Forest for `temperature_c`, `uv_index`; hurdle_rf for `precip_mm`; Ridge for
+  `wind_dir`. The baseline was not retained for any target.
+- `precip_prob` has a lower RMSE than the baseline but a higher MAE.
+- After the 16:02 UTC ingestion run the feature table reached 16:00 UTC again.

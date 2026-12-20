@@ -6,6 +6,7 @@ import pandas as pd
 
 from agentweather.config import TARGET_COLUMNS
 from agentweather.forecast import Champion, forecast_next_24h, model_name, wide_table
+from agentweather.registry import load_champions
 from agentweather.sources._common import TIME_COLUMN
 from agentweather.training import load_local_champions, read_features
 
@@ -19,9 +20,12 @@ def local_champions() -> dict:
 
 
 def main() -> None:
-    argparse.ArgumentParser(description=__doc__).parse_args()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--local", action="store_true", help="use the last local training run")
+    arguments = parser.parse_args()
+
     frame = read_features()
-    champions = local_champions()
+    champions = local_champions() if arguments.local else load_champions()
     forecast = forecast_next_24h(champions, frame)
 
     newest = frame[TIME_COLUMN].max()
