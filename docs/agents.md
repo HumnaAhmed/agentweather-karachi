@@ -21,12 +21,26 @@ with `train`, because some registered champions are LSTMs.
 |---|---|---|---|
 | forecast | recent `forecast_ledger`, `karachi_observations`, `karachi_features`, champions in the Model Registry | `forecast_ledger` | Newest feature row over 6 hours old: no forecast, one `agent_failure_log` row (purpose `freshness`), alert and report are skipped with a note. Drift still runs. |
 | alert | the forecast, `alerts.py` rules | `alert_log` | No alerts: no LLM call, no rows. One `generate()` call words all alerts together. A wrong number of lines in the answer keeps the templates and logs `WordingMismatch`. |
-| report | the forecast and alerts | `weather_report_log` | One `generate()` call. A text that is empty, under 200 or over 1500 characters, has no digit or has a placeholder (`{}`, `<>`, `[...]`, `None`, `nan`, `TODO`) is replaced by the numeric template and logged as `SanityCheckFailed`. |
+| report | the forecast and alerts | `weather_report_log` | One `generate()` call. A text that fails the sanity check (below) is replaced by the numeric template and logged as `SanityCheckFailed`. |
 | drift | features, ledger with actuals, `drift_log`, registry metrics | `drift_log` | Skipped parts say "not enough data" in the row instead of a number. |
 
 A node never raises into the graph: the exception class is caught, added to the
 run's problems, and one `agent_failure_log` row is written (status `failed`,
 purpose `node_error`). Only the class name is kept, never the message.
+
+## Report check
+
+The prompt tells the model not to greet, not to name a time of day, to state only
+the given facts and ranges and clock times, to describe no trends or timing that
+is not in the numbers, and to add no number. The answer is accepted only if it is
+200 to 1500 characters, has a digit, has no placeholder (`{}`, `<>`, `[...]`,
+`None`, `nan`, `TODO`) and every number in it is in the facts of the prompt (a
+number may be rounded: 16 matches 16.1). Otherwise the numeric template is stored
+and a failure row (`SanityCheckFailed: number 31 is not in the given facts`, with
+the rejected text) is logged. The check cannot catch a real number used for the
+wrong thing: the first real report put 44 % humidity "later in the day" when it was
+the 10:00 value, and 44 is in the facts. The prompt rules address that, the check
+does not.
 
 ## Fallbacks
 
@@ -109,20 +123,25 @@ materialization job. A failed write never fails the run: the rows are kept in
 `weather_report_log`), one after another.
 
 Measured, 22 December 2026, local: 6 writes of 106 to 124 s each, whole run 812 s;
-a `--dry-run` took 145 s. The workflow draft (`.github/workflows/agents.yml`) runs
-every 3 hours at minute 7 (ingestion is at 17 and 47, training at 23 past 02 and
+a `--dry-run` took 145 s. The workflow (`.github/workflows/agents.yml`, pushed in
+commit 95e4548, not yet started) runs every 3 hours at minute 7 (ingestion is at 17 and 47, training at 23 past 02 and
 14) with a 45 minute limit: about 145 s of work, 6 x about 2 min of writes, up to
-10 min of install (not measured) is about 24 min.
+10 min of install (not measured) is about 24 min. A manual run with `dry_run`
+passes `--dry-run --with-llm`: nothing is written, the Groq secret is tested. The
+job `train_on_drift` runs only when the agents job outputs `train_needed=true`
+and it is not a dry run; it starts `train.yml` with `gh workflow run` and the
+job's `GITHUB_TOKEN` (`actions: write` on that job only).
 
 ## Known limits
 
-- The first real run found Groq answering HTTP 401 on every attempt, so the
-  alert and the report in the tables are templates. Check the key.
+- The first real run (22 December 2026) used an old Groq key that answered HTTP 401,
+  so the alert and the report rows from that run are templates. With the new key a
+  dry run got answers from `openai/gpt-oss-120b` at fallback level 0.
 - `agent_call_log` counts the model answer of a report that the sanity check
   rejected as a delivered call; the template used instead is in `weather_report_log`.
 - Model drift has no value until the ledger holds 24 hours with actuals.
-- The graph tests are skipped where langgraph is not installed (`ci.yml` installs
-  the `agents` group only if it is changed to).
+- The graph tests are skipped where langgraph is not installed; `ci.yml` installs the
+  `agents` group, so CI runs them.
 
 ## Can a job start another workflow with GITHUB_TOKEN?
 
