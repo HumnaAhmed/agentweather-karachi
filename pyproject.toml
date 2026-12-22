@@ -27,6 +27,11 @@ build-backend = "uv_build"
 train = [
     "tensorflow-cpu>=2.22,<2.23",
 ]
+# The agents run (scripts/run_agents.py). It also needs the train group, because
+# some registered champions are LSTMs.
+agents = [
+    "langgraph>=1.3.5,<2",
+]
 dev = [
     "pytest>=9.2.0",
 ]
