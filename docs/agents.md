@@ -11,8 +11,8 @@ extended as each part is built; the sections below are the ones that exist so fa
 - `metric_index`: position in `TARGET_COLUMNS` (0 to 7).
 - `hour_index`: 0 to 23, the target hours of that metric in time order.
 
-Example: origin 2026-12-22 12:00 UTC is 1782129600 seconds, so `aqi` hour 0 is
-`1782129600000`. About 1.8e12, far below the bigint limit of 9.2e18, and never
+Example: origin 2026-12-22 12:00 UTC is 1797940800 seconds, so `aqi` hour 0 is
+`1797940800000`. About 1.8e12, far below the bigint limit of 9.2e18, and never
 close to the test row's key 1. The same forecast always gets the same ids, so
 running it twice upserts rather than duplicates; the agent also skips ids that
 the recent ledger already holds.
