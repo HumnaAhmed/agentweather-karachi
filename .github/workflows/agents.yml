@@ -1,0 +1,71 @@
+name: Agents
+
+on:
+  schedule:
+    # Every 3 hours at minute 7. Ingestion runs at minutes 17 and 47 and training at
+    # 23 past 02 and 14, so minute 7 leaves 20 minutes after the :47 ingestion and
+    # starts well before the next one. Minute 0 is avoided: GitHub is busiest there.
+    - cron: "7 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Write nothing to the Feature Store"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agents
+  cancel-in-progress: false
+
+jobs:
+  agents:
+    runs-on: ubuntu-latest
+    # Measured locally, 22 December 2026: reading, forecasting and drift about 145 s;
+    # 6 log-table writes one after another, 106 to 124 s each (about 11 min); whole run
+    # 812 s. Runner install of the train group (TensorFlow): not measured, assume up to
+    # 10 min. Typical total about 24 min; 45 min leaves room for a slow materialization.
+    timeout-minutes: 45
+    outputs:
+      train_needed: ${{ steps.run.outputs.train_needed }}
+    steps:
+      - name: Check that the secrets are set
+        env:
+          HOPSWORKS_API_KEY: ${{ secrets.HOPSWORKS_API_KEY }}
+          HOPSWORKS_PROJECT: ${{ secrets.HOPSWORKS_PROJECT }}
+          HOPSWORKS_HOST: ${{ secrets.HOPSWORKS_HOST }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          for name in HOPSWORKS_API_KEY HOPSWORKS_PROJECT HOPSWORKS_HOST GROQ_API_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The repository secret $name is empty or missing."
+              exit 1
+            fi
+          done
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv python install 3.12
+      # The train group is needed too: some registered champions are LSTMs.
+      - run: uv sync --locked --group train --group agents
+      - id: run
+        run: uv run --locked --group train --group agents python scripts/run_agents.py ${{ inputs.dry_run && '--dry-run --with-llm' || '' }}
+        env:
+          HOPSWORKS_API_KEY: ${{ secrets.HOPSWORKS_API_KEY }}
+          HOPSWORKS_PROJECT: ${{ secrets.HOPSWORKS_PROJECT }}
+          HOPSWORKS_HOST: ${{ secrets.HOPSWORKS_HOST }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+
+  train_on_drift:
+    needs: agents
+    if: needs.agents.outputs.train_needed == 'true' && !inputs.dry_run
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start the daily training workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run train.yml --repo "$GITHUB_REPOSITORY" --ref "${{ github.ref_name }}"

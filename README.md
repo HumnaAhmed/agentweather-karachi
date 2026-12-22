@@ -52,6 +52,7 @@ It prints the row count and column names only.
 |---|---|---|---|
 | Hourly ingestion | `.github/workflows/ingest.yml` | minutes 17 and 47 of every hour | Writes new hourly data to the Feature Store |
 | Daily training | `.github/workflows/train.yml` | 02:23 and 14:23 | Trains models and registers better ones; see [docs/training.md](docs/training.md) |
+| Agents | `.github/workflows/agents.yml` | every 3 hours at minute 7 (draft, not yet in use) | Forecast, alerts, weather report and drift; see [docs/agents.md](docs/agents.md) |
 
 Both can also be started manually.
 
