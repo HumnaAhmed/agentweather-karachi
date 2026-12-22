@@ -10,5 +10,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
-      - run: uv sync --locked --group train
-      - run: uv run --locked --group train pytest
+      - run: uv sync --locked --group train --group agents
+      - run: uv run --locked --group train --group agents pytest
