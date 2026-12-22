@@ -107,3 +107,33 @@ def test_sanity_check_rejects_the_text_and_logs_it_as_a_failure():
         assert out["report"]["provider"] == "template"
         (failure,) = deps.log.rows["agent_failure_log"]
         assert failure["error"].startswith("SanityCheckFailed") and failure["purpose"] == "report_sanity"
+
+
+def test_numbers_check_allows_rounding_and_rejects_invented_numbers():
+    facts_text = "Temperature: 16.1 to 26.8 C. Wind 2.2 to 2.7 m/s. Hours Tue 10:00 to Wed 09:00."
+    assert report_agent.sanity_problem("x" * 250 + " 16 and 27 C, 2.7 m/s at 9:00 in 24 hours", facts_text) is None
+    reason = report_agent.sanity_problem("x" * 250 + " 31 C", facts_text)
+    assert reason == "number 31 is not in the given facts"
+    assert report_agent.unsupported_number("26.9", facts_text) == "26.9"
+
+
+def test_clean_model_text_is_used_and_an_invented_number_is_replaced():
+    clean = ("Karachi will be mild with temperatures near 25 degrees and clear skies. "
+             "Air quality stays moderate with an AQI around 80, no rain is expected, and "
+             "winds will be light at about 3 metres per second from the west. UV peaks at 3.")
+    out = report_agent.run({"forecast": forecast(), "alerts": []}, make_deps(generate=fixed(clean)))
+    assert out["report"]["provider"] == "groq"
+
+    invented = clean.replace("near 25 degrees", "near 31 degrees")
+    deps = make_deps(generate=fixed(invented))
+    out = report_agent.run({"forecast": forecast(), "alerts": []}, deps)
+    assert out["report"]["provider"] == "template"
+    (failure,) = deps.log.rows["agent_failure_log"]
+    assert failure["error"] == "SanityCheckFailed: number 31 is not in the given facts"
+    assert "31" in failure["response"]
+
+
+def test_the_prompt_forbids_greetings_time_of_day_and_trends():
+    prompt = report_agent.prompt_text(forecast(), [])
+    for phrase in ("Do not greet", "time of day", "trends", "do not add any number"):
+        assert phrase in prompt

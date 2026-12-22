@@ -15,8 +15,27 @@ MIN_CHARS, MAX_CHARS = 200, 1500
 _LEFTOVER = re.compile(r"[{}<>]|\[[^\]]*\]|\bTODO\b|\bXX+\b|\bN/A\b|\b[Nn]a[Nn]\b|\bNone\b")
 
 
-def sanity_problem(text: str) -> str | None:
-    """Why a model answer is unusable, or None."""
+_NUMBER = re.compile(r"[0-9]+(?:\.[0-9]+)?")
+# "next 24 hours" is in the template and the prompt, not in the facts.
+_ALWAYS_ALLOWED = ("24",)
+
+
+def unsupported_number(text: str, facts_text: str) -> str | None:
+    """A number in the text that is not in the facts, allowing for rounding, or None."""
+    given = [float(n) for n in _NUMBER.findall(facts_text + " " + " ".join(_ALWAYS_ALLOWED))]
+    for found in _NUMBER.findall(text):
+        digits = len(found.partition(".")[2])
+        if not any(round(value, digits) == float(found) for value in given):
+            return found
+    return None
+
+
+def sanity_problem(text: str, facts_text: str | None = None) -> str | None:
+    """Why a model answer is unusable, or None.
+
+    With facts_text, every number in the text must also be in the facts. This
+    catches invented numbers, not a real number used for the wrong thing.
+    """
     if not text or not text.strip():
         return "empty"
     if not MIN_CHARS <= len(text.strip()) <= MAX_CHARS:
@@ -25,6 +44,8 @@ def sanity_problem(text: str) -> str | None:
         return "unfilled placeholder"
     if not re.search(r"\d", text):
         return "no numbers"
+    if facts_text is not None and (invented := unsupported_number(text, facts_text)):
+        return f"number {invented} is not in the given facts"
     return None
 
 
@@ -73,9 +94,12 @@ def template_text(forecast: pd.DataFrame, alerts: list[dict]) -> str:
 
 def prompt_text(forecast: pd.DataFrame, alerts: list[dict]) -> str:
     return (
-        "You write a short weather report for Karachi, in the style of a radio news bulletin. "
-        "Use only the facts below, with their numbers; do not add anything else. Plain text, "
-        "one paragraph of 80 to 140 words, no headings, no lists, no placeholders.\n\n"
+        "You write a short weather report for Karachi, in the style of a news bulletin. "
+        "Rules: Do not greet anyone. Do not say the time of day (no morning, afternoon, "
+        "evening, tonight, today, later, soon). State only the facts and ranges below, with "
+        "their numbers and the clock times given. Do not describe trends, rises, falls or "
+        "timing that is not in the numbers, and do not add any number. Plain text, one "
+        "paragraph of 80 to 140 words, no headings, no lists, no placeholders.\n\n"
         + "\n".join(f"- {line}" for line in facts(forecast, alerts))
     )
 
@@ -86,11 +110,12 @@ def run(state: RunState, deps: Deps) -> dict:
         return {"problems": ["report: skipped, there is no forecast"]}
     alerts = state.get("alerts") or []
     fallback = template_text(forecast, alerts)
+    given = "\n".join(facts(forecast, alerts))
     generation = deps.generate(prompt_text(forecast, alerts), AGENT, "weather_report", fallback)
     text, provider, model, level = (generation.text, generation.provider, generation.model,
                                     generation.fallback_level)
     if level < TEMPLATE_LEVEL:
-        problem = sanity_problem(text)
+        problem = sanity_problem(text, given)
         if problem:
             deps.log.add_failure(AGENT, "report_sanity", f"SanityCheckFailed: {problem}",
                                  level, provider, model, text[:500])
