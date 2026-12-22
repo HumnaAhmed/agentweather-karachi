@@ -22,6 +22,14 @@ class LogBuffer:
         self.writes: dict[str, tuple[int, bool, float]] = {}
 
     def add(self, table: str, rows: list[dict]) -> None:
+        # event_id has only three random digits, so rows made in the same
+        # millisecond could share one, and the Feature Store would keep just one.
+        if logstore.TABLES[table].key == "event_id":
+            taken = {row["event_id"] for row in self.rows[table]}
+            for row in rows:
+                while row["event_id"] in taken:
+                    row["event_id"] += 1
+                taken.add(row["event_id"])
         self.rows[table].extend(rows)
 
     def write(self, record: CallRecord) -> None:

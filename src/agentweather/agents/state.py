@@ -14,6 +14,7 @@ class RunState(TypedDict, total=False):
     run_id: str
     started_at: int  # UTC epoch seconds
     forecast: pd.DataFrame  # target_time_utc, metric, value, model_name, model_version, origin_time_utc
+    features: pd.DataFrame  # karachi_features as read by the forecast node
     ledger: pd.DataFrame  # recent ledger rows, with the actuals filled in this run
     alerts: list[dict]
     report: dict

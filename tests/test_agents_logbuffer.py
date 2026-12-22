@@ -5,8 +5,8 @@ from agentweather.agents.logbuffer import LogBuffer
 def test_flush_writes_once_per_table_with_rows_and_survives_errors(tmp_path, monkeypatch):
     monkeypatch.setattr(logstore, "UNSENT_DIR", tmp_path)
     log = LogBuffer()
-    log.add("drift_log", [{"a": 1}, {"a": 2}])
-    log.add("alert_log", [{"a": 3}])
+    log.add("drift_log", [{"event_id": 1}, {"event_id": 2}])
+    log.add("alert_log", [{"event_id": 3}])
     calls = []
 
     def write(name, rows):

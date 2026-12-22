@@ -131,6 +131,7 @@ def run(state: RunState, deps: Deps) -> dict:
     result = {"ledger": ledger}
 
     features = deps.read_features()
+    result["features"] = features
     try:
         origin = check_freshness(features, now)
     except StaleDataError as error:
