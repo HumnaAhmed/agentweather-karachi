@@ -1,9 +1,58 @@
 # Agents
 
-Four LangGraph nodes run in order: forecast, alert, report, drift. This file is
-extended as each part is built; the sections below are the ones that exist so far.
+Four LangGraph nodes run in order, once per run (`scripts/run_agents.py`):
 
-## Forecast ledger ids
+```
+forecast --> alert --> report --> drift
+   |           |          |         |
+   |           |          |         +-- drift_log rows, train_needed
+   |           |          +-- weather_report_log row
+   |           +-- alert_log rows
+   +-- forecast_ledger rows (new forecasts + actuals filled in)
+```
+
+Code: `src/agentweather/agents/`. Every node gets its dependencies injected
+(`state.Deps`), so tests use fakes. Install group: `agents` (langgraph), together
+with `train`, because some registered champions are LSTMs.
+
+## The agents
+
+| Agent | Reads | Writes | If it fails |
+|---|---|---|---|
+| forecast | recent `forecast_ledger`, `karachi_observations`, `karachi_features`, champions in the Model Registry | `forecast_ledger` | Newest feature row over 6 hours old: no forecast, one `agent_failure_log` row (purpose `freshness`), alert and report are skipped with a note. Drift still runs. |
+| alert | the forecast, `alerts.py` rules | `alert_log` | No alerts: no LLM call, no rows. One `generate()` call words all alerts together. A wrong number of lines in the answer keeps the templates and logs `WordingMismatch`. |
+| report | the forecast and alerts | `weather_report_log` | One `generate()` call. A text that is empty, under 200 or over 1500 characters, has no digit or has a placeholder (`{}`, `<>`, `[...]`, `None`, `nan`, `TODO`) is replaced by the numeric template and logged as `SanityCheckFailed`. |
+| drift | features, ledger with actuals, `drift_log`, registry metrics | `drift_log` | Skipped parts say "not enough data" in the row instead of a number. |
+
+A node never raises into the graph: the exception class is caught, added to the
+run's problems, and one `agent_failure_log` row is written (status `failed`,
+purpose `node_error`). Only the class name is kept, never the message.
+
+## Fallbacks
+
+`llm.client.generate` tries Groq `openai/gpt-oss-120b`, then `openai/gpt-oss-20b`,
+then returns the template text built from the numbers (fallback level 3). Every
+attempt is a row in `agent_call_log`; failed attempts and the template fallback
+are also in `agent_failure_log`. The alert `reason` column always keeps the
+rule's own wording; `message_text` is the model's wording or the template.
+A report that the sanity check rejects is stored as the template (provider
+`template`), the rejected text is kept in the failure row.
+
+## Forecast ledger
+
+One row per run, metric and target hour (8 x 24 = 192). All rows of a run share
+one `origin_time_utc` (the newest feature row) and have `horizon_hours` 1 to 24.
+
+At the start of each run the agent reads the ledger rows of the last 7 days, and
+for rows whose target time has passed and that have no `actual_value` it takes
+the value from `karachi_observations` (these are the aligned, imputed values),
+sets `abs_error` (circular for `wind_dir`) and `updated_at`. `created_at`, the
+event time, is unchanged. These updated rows and the new forecast rows go into
+the same single ledger write. Rows older than 7 days that never got an actual stay
+empty. Checked on 22 December 2026 with the test row: an upsert with the same
+`created_at` and a later `updated_at` replaced the row.
+
+### Ids
 
 `forecast_id = origin_epoch_seconds * 1000 + metric_index * 100 + hour_index`
 
@@ -17,6 +66,28 @@ close to the test row's key 1. The same forecast always gets the same ids, so
 running it twice upserts rather than duplicates; the agent also skips ids that
 the recent ledger already holds.
 
+## Drift and the training switch
+
+Settings are in `src/agentweather/agents/drift_config.py`. Every threshold there
+is provisional, to be chosen and justified by Humna (currently set B of
+`docs/drift_thresholds.md`).
+
+- Data drift: PSI and KS of the 8 targets (wind direction as sine and cosine),
+  `pm2_5_ug_m3` and `pm10_ug_m3`; the last 168 hours against the 168 hours before.
+- Model drift: error ratio per target, the RMSE of the last 168 hours of ledger rows
+  with actuals divided by the champion's validation RMSE. The validation RMSE is the
+  Model Registry metric of the newest version (the same number as the model card;
+  the card is the fallback). At least 24 distinct target hours with actuals are
+  needed (provisional); otherwise the row says "not enough data" and has no number.
+- One row per (kind, feature or target): kinds `data_psi`, `data_ks`,
+  `model_error_ratio`; 30 rows per run.
+- `DRIFT_TRAIN_ENABLED = False` by default: drift is computed and logged, and a
+  triggered row says "drift training is switched off", but `train_needed` is never
+  set. **To turn it on**, set it to `True` in `drift_config.py` and commit. Then
+  `train_needed` is set when a threshold is crossed and no row in `drift_log` with
+  action `train_requested` is less than 24 hours old, so training cannot loop. The
+  workflow's `train_on_drift` job then starts `train.yml`.
+
 ## Limits of the forecast
 
 The models are direct 24-hour-ahead models: a forecast for hour T is made from
@@ -25,7 +96,33 @@ therefore does not use the newest observation, and the weather report is limited
 by that: it describes the next 24 hours as seen from a day earlier, not from now.
 The ledger stores one origin per run (the newest feature row) and
 `horizon_hours` 1 to 24 counted from it; the dashboard needs a single origin to
-pick the newest forecast.
+pick the newest forecast. When ingestion is a few hours behind, the first forecast
+hours may already be in the past.
+
+## Log writes
+
+Log rows are buffered in memory and written once per table at the end of the run
+(also when the graph crashes), skipping empty tables. Each write waits for a
+materialization job. A failed write never fails the run: the rows are kept in
+`logs/<table>_unsent.csv`. A normal run makes up to 6 writes (`forecast_ledger`,
+`agent_call_log`, `agent_failure_log`, `drift_log`, `alert_log`,
+`weather_report_log`), one after another.
+
+Measured, 22 December 2026, local: 6 writes of 106 to 124 s each, whole run 812 s;
+a `--dry-run` took 145 s. The workflow draft (`.github/workflows/agents.yml`) runs
+every 3 hours at minute 7 (ingestion is at 17 and 47, training at 23 past 02 and
+14) with a 45 minute limit: about 145 s of work, 6 x about 2 min of writes, up to
+10 min of install (not measured) is about 24 min.
+
+## Known limits
+
+- The first real run found Groq answering HTTP 401 on every attempt, so the
+  alert and the report in the tables are templates. Check the key.
+- `agent_call_log` counts the model answer of a report that the sanity check
+  rejected as a delivered call; the template used instead is in `weather_report_log`.
+- Model drift has no value until the ledger holds 24 hours with actuals.
+- The graph tests are skipped where langgraph is not installed (`ci.yml` installs
+  the `agents` group only if it is changed to).
 
 ## Can a job start another workflow with GITHUB_TOKEN?
 

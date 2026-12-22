@@ -85,5 +85,5 @@ LLM call records.
 `python scripts/create_log_tables.py` wrote one row to each group with key 1,
 date 1 January 2000 and the text "TEST ROW, not real data". They cannot be
 removed from here: deleting rows from a Hudi group needs the Spark engine.
-Readers should skip rows dated 1 January 2000. The dashboard does not do this
-yet, so these rows show on its pages until it does.
+Readers should skip rows dated 1 January 2000. The dashboard does this
+(`without_test_rows` in `dashboard_data.py`).
