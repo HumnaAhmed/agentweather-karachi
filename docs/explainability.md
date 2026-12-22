@@ -144,10 +144,11 @@ Computing took 109 s in that run (aqi 27 s, wind_dir 34 s, other LSTMs 9 to 18 s
 forests and hurdle 0.4 to 3 s) and 54 s in an earlier dry run; the difference was
 not investigated.
 
-`.github/workflows/explain.yml` is a draft, not pushed and never run. It would
-run `scripts/compute_explanations.py` daily at 04:37 UTC with
-`--group train --group explain` and a 40 minute limit. The runner time is
-estimated, not measured. Test it first with a manual dispatch with `dry_run` on.
+`.github/workflows/explain.yml` runs `scripts/compute_explanations.py` with
+`--group train --group explain` and a 40 minute limit. It has not been run yet.
+For now it has manual dispatch only (`dry_run` is on by default); the daily
+04:37 UTC cron line is commented out until a manual dry run and one real run have
+worked. The runner time is estimated, not measured.
 
 ## Verified and not verified
 

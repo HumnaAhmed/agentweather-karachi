@@ -1,0 +1,52 @@
+name: Explanations
+
+on:
+  # Enable after a manual dry run and one real run have worked: remove the # signs.
+  # Once a day at 04:37 UTC. Minutes 7, 17, 23 and 47 belong to the agents,
+  # ingestion and training; training (02:23) has finished by now.
+  # schedule:
+  #   - cron: "37 4 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Compute and print, write nothing to the Feature Store"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: explain
+  cancel-in-progress: false
+
+jobs:
+  explain:
+    runs-on: ubuntu-latest
+    # Local run, 22 December 2026: about 90 s to read features and download 8 models,
+    # 55 s of SHAP and LIME, one table write of about 2 min. A runner may be 2 to 3
+    # times slower (not measured): about 10 min. Install of TensorFlow and shap: assume
+    # up to 10 min, not measured. Typical total about 20 min; the limit is twice that.
+    timeout-minutes: 40
+    steps:
+      - name: Check that the secrets are set
+        env:
+          HOPSWORKS_API_KEY: ${{ secrets.HOPSWORKS_API_KEY }}
+          HOPSWORKS_PROJECT: ${{ secrets.HOPSWORKS_PROJECT }}
+          HOPSWORKS_HOST: ${{ secrets.HOPSWORKS_HOST }}
+        run: |
+          for name in HOPSWORKS_API_KEY HOPSWORKS_PROJECT HOPSWORKS_HOST; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The repository secret $name is empty or missing."
+              exit 1
+            fi
+          done
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv python install 3.12
+      - run: uv sync --locked --group train --group explain
+      - run: uv run --locked --group train --group explain python scripts/compute_explanations.py ${{ inputs.dry_run && '--dry-run' || '' }}
+        env:
+          HOPSWORKS_API_KEY: ${{ secrets.HOPSWORKS_API_KEY }}
+          HOPSWORKS_PROJECT: ${{ secrets.HOPSWORKS_PROJECT }}
+          HOPSWORKS_HOST: ${{ secrets.HOPSWORKS_HOST }}
