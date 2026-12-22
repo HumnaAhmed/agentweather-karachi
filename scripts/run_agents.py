@@ -8,6 +8,7 @@ LLM calls are made in a normal run; in a dry run only with --with-llm.
 import argparse
 import logging
 import os
+import sys
 import time
 import uuid
 
@@ -22,14 +23,19 @@ from agentweather.forecast import wide_table
 SAMPLE_ROWS = 3
 
 
+# The text tables are printed whole; the numeric ones only as a sample.
+FULL_TABLES = ("alert_log", "weather_report_log", "agent_call_log", "agent_failure_log")
+
+
 def dry_run_text(log: LogBuffer) -> str:
     lines = ["Rows that a normal run would write (nothing was written):"]
     for name, rows in log.rows.items():
         if not rows:
             continue
-        lines.append(f"\n{name}: {len(rows)} row(s); first {min(SAMPLE_ROWS, len(rows))}:")
-        for row in rows[:SAMPLE_ROWS]:
-            lines.append("  " + str({k: (v[:160] if isinstance(v, str) else v) for k, v in row.items()}))
+        shown = rows if name in FULL_TABLES else rows[:SAMPLE_ROWS]
+        lines.append(f"\n{name}: {len(rows)} row(s); showing {len(shown)}:")
+        for row in shown:
+            lines.append("  " + str(row))
     return "\n".join(lines)
 
 
@@ -71,6 +77,8 @@ def main() -> int:
     parser.add_argument("--no-llm", action="store_true", help="templates only, no model calls")
     parser.add_argument("--with-llm", action="store_true", help="allow model calls in a dry run")
     arguments = parser.parse_args()
+    # Model text can hold characters a Windows console encoding cannot print.
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     use_llm = not arguments.no_llm and (not arguments.dry_run or arguments.with_llm)
 
