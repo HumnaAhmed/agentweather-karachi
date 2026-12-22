@@ -32,6 +32,12 @@ train = [
 agents = [
     "langgraph>=1.3.5,<2",
 ]
+# Offline SHAP and LIME explanations (scripts/compute_explanations.py). The
+# dashboard never installs it; it reads the stored table. Needs the train group too.
+explain = [
+    "shap>=0.54.1,<1",
+    "lime>=0.2.0.1,<1",
+]
 dev = [
     "pytest>=9.2.0",
 ]
