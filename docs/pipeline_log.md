@@ -677,4 +677,5 @@
   warns after 8 hours. All 8 pages matched the Feature Store backend in AppTest.
 - `app/requirements.txt` and `docs/deployment.md` for Streamlit Community Cloud;
   not yet deployed.
-- `publish_dashboard_data.yml` is a draft, waiting for review; not pushed, never run.
+- `publish_dashboard_data.yml` was pushed after review (744d0a3); its first run,
+  started by hand, succeeded and created the `dashboard-data` branch.
