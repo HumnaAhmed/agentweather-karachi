@@ -12,6 +12,10 @@ on:
         description: "Write nothing to the Feature Store"
         type: boolean
         default: false
+      test_dispatch:
+        description: "Only test the hand-off: skip the agents and start train.yml, writing nothing"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -22,6 +26,8 @@ concurrency:
 
 jobs:
   agents:
+    # Empty on scheduled runs, so they are not skipped.
+    if: ${{ !inputs.test_dispatch }}
     runs-on: ubuntu-latest
     # Measured locally, 22 December 2026: reading, forecasting and drift about 145 s;
     # 6 log-table writes one after another, 106 to 124 s each (about 11 min); whole run
@@ -59,7 +65,12 @@ jobs:
 
   train_on_drift:
     needs: agents
-    if: needs.agents.outputs.train_needed == 'true' && !inputs.dry_run
+    # A skipped agents job would skip this one too, so the status is checked here:
+    # !cancelled() lets it run after a skip, and the second line keeps the old rule
+    # (agents succeeded, drift asked for training, not a dry run) for every other run.
+    if: >-
+      ${{ !cancelled() && (inputs.test_dispatch ||
+      (needs.agents.result == 'success' && needs.agents.outputs.train_needed == 'true' && !inputs.dry_run)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
