@@ -1,0 +1,65 @@
+name: Publish dashboard data
+
+# Exports what the public dashboard shows to the data-only branch dashboard-data.
+# See docs/deployment.md.
+on:
+  workflow_run:
+    workflows: ["Hourly ingestion", "Agents", "Explanations", "Daily training"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# A newer export replaces one still running. Runs that follow a failed workflow do
+# nothing, so they get a group of their own and cancel no one.
+concurrency:
+  group: >-
+    ${{ (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    && 'publish-dashboard-data' || format('publish-dashboard-data-skipped-{0}', github.run_id) }}
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    # Local export, 23 December 2026: about 40 s. Runner install and reads are not
+    # measured; assume up to 8 min.
+    timeout-minutes: 15
+    steps:
+      - name: Check that the secrets are set
+        env:
+          HOPSWORKS_API_KEY: ${{ secrets.HOPSWORKS_API_KEY }}
+          HOPSWORKS_PROJECT: ${{ secrets.HOPSWORKS_PROJECT }}
+          HOPSWORKS_HOST: ${{ secrets.HOPSWORKS_HOST }}
+        run: |
+          for name in HOPSWORKS_API_KEY HOPSWORKS_PROJECT HOPSWORKS_HOST; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The repository secret $name is empty or missing."
+              exit 1
+            fi
+          done
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+      - run: uv python install 3.12
+      # The exporter needs only the project's own dependencies.
+      - run: uv sync --locked --no-dev
+      - name: Export
+        env:
+          HOPSWORKS_API_KEY: ${{ secrets.HOPSWORKS_API_KEY }}
+          HOPSWORKS_PROJECT: ${{ secrets.HOPSWORKS_PROJECT }}
+          HOPSWORKS_HOST: ${{ secrets.HOPSWORKS_HOST }}
+        run: uv run --locked --no-dev python scripts/export_dashboard_data.py --out "$RUNNER_TEMP/snapshot"
+      - name: Publish as the only commit of dashboard-data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/snapshot"
+          git init --quiet --initial-branch=dashboard-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit --quiet -m "Dashboard data $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" dashboard-data
