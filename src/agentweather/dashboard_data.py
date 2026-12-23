@@ -28,6 +28,13 @@ BACKEND_VARIABLE = "DASHBOARD_BACKEND"
 
 # Ingestion is meant to run hourly, so three hours means runs have been missed.
 STALE_AFTER_HOURS = 3
+# The agents run every 3 hours and GitHub can delay a run, so a forecast is called
+# old only after this many hours.
+FORECAST_OLD_AFTER_HOURS = 8
+# Past forecasts are compared with actuals over this many hours, and only shown
+# for a metric once at least MIN_COMPARED_HOURS of them have an actual value.
+HISTORY_HOURS = 48
+MIN_COMPARED_HOURS = 6
 
 COLUMNS = {
     "forecast": [
@@ -36,7 +43,9 @@ COLUMNS = {
     ],
     "observations": ["timestamp_utc", *TARGET_COLUMNS],
     "alerts": ["created_at", "level", "metric", "hours", "reason"],
-    "weather_report": ["text", "created_at", "provider", "fallback_level"],
+    "weather_report": [
+        "text", "created_at", "provider", "model", "fallback_level", "forecast_origin_time",
+    ],
     "agent_calls": [
         "created_at", "agent", "provider", "model", "latency_ms", "status",
         "fallback_level",
@@ -45,7 +54,19 @@ COLUMNS = {
         "created_at", "agent", "provider", "model", "status", "error", "fallback_level",
     ],
     "drift_events": [
-        "created_at", "kind", "metric", "statistic", "threshold", "action",
+        "created_at", "kind", "metric", "statistic_name", "statistic", "threshold",
+        "triggered", "window_description", "action",
+    ],
+    # The ledger rows that have an actual value, to compare past forecasts with it.
+    "forecast_history": [
+        "target_time_utc", "metric", "value", "actual_value", "horizon_hours",
+        "origin_time_utc", "model_name", "model_version",
+    ],
+    # Columns as listed in docs/explainability.md.
+    "explanations": [
+        "metric", "model_name", "model_version", "method", "scope", "feature",
+        "importance", "rank", "origin_time", "sample_size", "fit_score", "unit",
+        "created_at",
     ],
     "model_table": [
         "target", "model_name", "model_version", "family", "rmse", "mae", "r2",
@@ -63,6 +84,8 @@ GROUPS = {
     "agent_calls": ("agent_call_log", 1),
     "failed_calls": ("agent_failure_log", 1),
     "drift_events": ("drift_log", 1),
+    "forecast_history": ("forecast_ledger", 1),
+    "explanations": ("explanations", 1),
 }
 
 # created_at of the one test row in each log group (1 January 2000 UTC), written
@@ -71,11 +94,16 @@ TEST_ROW_CREATED_AT = 946684800
 
 # Other names a stored column may have.
 ALIASES = {"created_at": ("timestamp_utc", "ts_epoch")}
-TIME_COLUMNS = ("target_time_utc", "origin_time_utc", "timestamp_utc", "created_at")
+TIME_COLUMNS = (
+    "target_time_utc", "origin_time_utc", "timestamp_utc", "created_at", "origin_time",
+    "forecast_origin_time",
+)
+BOOLEAN_COLUMNS = ("triggered",)
 NUMBER_COLUMNS = (
     "value", "latency_ms", "fallback_level", "statistic", "threshold",
     "model_version", "rmse", "mae", "r2", "baseline_rmse", "baseline_mae",
-    "baseline_r2", *(column for column in TARGET_COLUMNS),
+    "baseline_r2", "actual_value", "horizon_hours", "importance", "rank", "sample_size",
+    "fit_score", *(column for column in TARGET_COLUMNS),
 )
 
 # generate() records one row per attempt. Each call ends in exactly one delivered
@@ -127,6 +155,8 @@ def conform(raw: pd.DataFrame | None, name: str, source: str) -> pd.DataFrame:
             result[column] = _utc(result[column])
         elif column in NUMBER_COLUMNS:
             result[column] = pd.to_numeric(result[column], errors="coerce")
+        elif column in BOOLEAN_COLUMNS:
+            result[column] = result[column].astype("boolean")
     result.attrs["source"] = source
     if missing and len(raw):
         result.attrs["missing"] = missing
@@ -272,6 +302,31 @@ def _registry_rows() -> pd.DataFrame:
     return pd.DataFrame(rows).reindex(columns=COLUMNS["model_table"])
 
 
+def load_forecast_history(backend: str | None = None) -> pd.DataFrame:
+    """Ledger rows of every origin whose actual value is known, oldest target first."""
+    frame = _load("forecast_history", backend)
+    result = frame.loc[frame["actual_value"].notna()]
+    result.attrs = frame.attrs
+    return _ordered(result, ["target_time_utc", "metric"])
+
+
+def load_explanations(backend: str | None = None) -> pd.DataFrame:
+    """The newest set of rows for each metric and method (see latest_explanations)."""
+    return latest_explanations(_load("explanations", backend))
+
+
+def latest_explanations(frame: pd.DataFrame) -> pd.DataFrame:
+    """For each metric and method, the rows of its newest origin, ordered by rank."""
+    newest = frame.groupby(["metric", "method"])["origin_time"].transform("max")
+    result = frame.loc[frame["origin_time"] == newest]
+    # A rerun for the same origin replaces rows; if copies remain keep the last.
+    result = result.sort_values("created_at").drop_duplicates(
+        ["metric", "method", "feature"], keep="last"
+    )
+    result.attrs = frame.attrs
+    return _ordered(result, ["metric", "method", "rank"])
+
+
 def load_model_table(backend: str | None = None) -> pd.DataFrame:
     backend = backend or requested_backend()
     if backend == SAMPLE:
@@ -319,6 +374,23 @@ def sample_frame(name: str, now: pd.Timestamp | None = None) -> pd.DataFrame:
     def ago(*minutes):
         return [now - pd.Timedelta(minutes=value) for value in minutes]
 
+    if name == "forecast_history":
+        times = pd.date_range(end=hour - pd.Timedelta(hours=1), periods=HISTORY_HOURS, freq="h")
+        frames = []
+        for number, metric in enumerate(TARGET_COLUMNS):
+            actual = wave(times, *ranges[metric])
+            span = ranges[metric][1] - ranges[metric][0]
+            # A made-up miss that changes from hour to hour.
+            miss = span * 0.08 * np.sin(np.arange(len(times)) / 3 + number)
+            frames.append(pd.DataFrame({
+                "target_time_utc": times, "metric": metric,
+                "value": (actual + miss).round(2), "actual_value": actual.round(2),
+                "horizon_hours": 24, "origin_time_utc": times - pd.Timedelta(hours=24),
+                "model_name": "sample_model", "model_version": 0,
+            }))
+        return pd.concat(frames, ignore_index=True)
+    if name == "explanations":
+        return _sample_explanations(hour)
     if name == "alerts":
         return pd.DataFrame(
             {
@@ -338,7 +410,9 @@ def sample_frame(name: str, now: pd.Timestamp | None = None) -> pd.DataFrame:
                 ],
                 "created_at": ago(30),
                 "provider": ["sample-provider"],
+                "model": ["sample-llm"],
                 "fallback_level": [1],
+                "forecast_origin_time": [hour - pd.Timedelta(hours=1)],
             }
         )
     if name == "agent_calls":
@@ -369,12 +443,20 @@ def sample_frame(name: str, now: pd.Timestamp | None = None) -> pd.DataFrame:
     if name == "drift_events":
         return pd.DataFrame(
             {
-                "created_at": ago(90),
-                "kind": ["sample data drift"],
-                "metric": ["humidity_pct"],
-                "statistic": [0.31],
-                "threshold": [0.2],
-                "action": ["SAMPLE: retrain requested"],
+                "created_at": ago(90, 90, 90),
+                "kind": ["data_psi", "data_ks", "model_error_ratio"],
+                "metric": ["humidity_pct", "humidity_pct", "aqi"],
+                "statistic_name": ["psi", "ks", "error_ratio"],
+                "statistic": [3.9, 0.2, np.nan],
+                "threshold": [3.853, 0.675, 1.959],
+                "triggered": [True, False, False],
+                "window_description": [
+                    "SAMPLE recent 168 h vs the 168 h before",
+                    "SAMPLE recent 168 h vs the 168 h before",
+                    "SAMPLE last 168 h of ledger rows with actuals; "
+                    "not enough data: 5 of 24 hours with actuals",
+                ],
+                "action": ["SAMPLE: train_requested", "none", "none"],
             }
         )
     if name == "model_table":
@@ -394,6 +476,41 @@ def sample_frame(name: str, now: pd.Timestamp | None = None) -> pd.DataFrame:
             }
         )
     raise KeyError(name)
+
+
+SAMPLE_UNITS = {
+    "aqi": "US AQI", "temperature_c": "C", "precip_mm": "mm", "precip_prob": "%",
+    "humidity_pct": "%", "uv_index": "UV index", "wind_speed": "m/s", "wind_dir": "sin/cos",
+}
+
+
+def _sample_explanations(hour: pd.Timestamp) -> pd.DataFrame:
+    """Made-up importances with invented input names, in the shape of the real table."""
+    methods = {metric: [("shap", "global", SAMPLE_UNITS[metric]), ("lime", "local", SAMPLE_UNITS[metric])]
+               for metric in TARGET_COLUMNS}
+    methods["precip_mm"] = [
+        ("shap_wet_probability", "global", "probability"),
+        ("shap_wet_amount", "global", "mm"),
+        ("lime_wet_probability", "local", "probability"),
+    ]
+    methods["wind_dir"] = [("shap", "global", "sin/cos"), ("lime_sin", "local", "sin/cos"),
+                           ("lime_cos", "local", "sin/cos")]
+    rows = []
+    for number, (metric, found) in enumerate(methods.items()):
+        for method, scope, unit in found:
+            for rank in range(1, 21):
+                size = 1.0 / rank
+                rows.append({
+                    "metric": metric, "model_name": f"karachi_{metric}", "model_version": 0,
+                    "method": method, "scope": scope, "feature": f"SAMPLE input {rank}",
+                    "importance": size * (1 if scope == "global" or rank % 2 else -1),
+                    "rank": rank, "origin_time": hour - pd.Timedelta(hours=1),
+                    "sample_size": 168 if scope == "global" else 1,
+                    # One low fit, so the warning can be seen on sample data.
+                    "fit_score": np.nan if scope == "global" else (0.4 if number == 2 else 0.9),
+                    "unit": unit, "created_at": hour,
+                })
+    return pd.DataFrame(rows)
 
 
 def _category(value, categories) -> str | None:
@@ -578,3 +695,68 @@ def rmse_improvement(model_table: pd.DataFrame) -> pd.Series:
     rows = model_table.set_index("target")
     baseline = rows["baseline_rmse"].where(rows["baseline_rmse"] > 0)
     return ((1 - rows["rmse"] / baseline) * 100).dropna()
+
+
+def ago_text(hours: float | None) -> str:
+    """"3 hours ago" for an age in hours."""
+    if hours is None or pd.isna(hours):
+        return "age unknown"
+    if hours < 1:
+        return "less than an hour ago"
+    whole = int(round(hours))
+    return f"{whole} hour{'s' if whole != 1 else ''} ago"
+
+
+def is_old_forecast(age: float | None, limit: float = FORECAST_OLD_AFTER_HOURS) -> bool:
+    return age is not None and age > limit
+
+
+def circular_error(forecast: pd.Series, actual: pd.Series) -> pd.Series:
+    """Forecast minus actual direction in degrees, from -180 to 180."""
+    return (forecast - actual + 180) % 360 - 180
+
+
+def compared_with_actuals(history: pd.DataFrame, hours: int = HISTORY_HOURS) -> pd.DataFrame:
+    """One forecast per metric and hour with its actual, for the last ``hours`` hours.
+
+    The window ends at the newest hour that has an actual. Several origins can
+    forecast the same hour; the newest origin (the shortest lead) is kept.
+    """
+    rows = history.loc[history["actual_value"].notna()]
+    if rows.empty:
+        return rows.assign(error=pd.Series(dtype="float64"), abs_error=pd.Series(dtype="float64"))
+    cutoff = rows["target_time_utc"].max() - pd.Timedelta(hours=hours)
+    rows = rows.loc[rows["target_time_utc"] > cutoff]
+    rows = rows.sort_values(["metric", "target_time_utc", "origin_time_utc"])
+    rows = rows.drop_duplicates(["metric", "target_time_utc"], keep="last")
+    error = rows["value"] - rows["actual_value"]
+    wind = rows["metric"] == "wind_dir"
+    error = error.where(~wind, circular_error(rows["value"], rows["actual_value"]))
+    return rows.assign(error=error, abs_error=error.abs()).reset_index(drop=True)
+
+
+def comparison_summary(compared: pd.DataFrame) -> pd.DataFrame:
+    """Per metric: hours compared and the mean absolute error (circular for wind_dir)."""
+    table = compared.groupby("metric").agg(
+        hours=("abs_error", "size"), mean_abs_error=("abs_error", "mean"),
+    )
+    return table.reindex([m for m in TARGET_COLUMNS if m in table.index]).round(2)
+
+
+def newest_drift_run(events: pd.DataFrame) -> pd.DataFrame:
+    """The rows of the most recent drift check (they share one created_at)."""
+    if events.empty:
+        return events
+    newest = events["created_at"].max()
+    return events.loc[events["created_at"] == newest]
+
+
+def not_enough_data(events: pd.DataFrame) -> pd.Series:
+    """Rows the agent skipped because the data was too short; they have no statistic."""
+    return events["window_description"].fillna("").str.contains("not enough data", case=False)
+
+
+def needed_amount(text: str) -> str | None:
+    """"24 hours with actuals" from "not enough data: 19 of 24 hours with actuals"."""
+    found = re.search(r"not enough data: (\d+) of (\d+) ([\w ]+)", text or "", re.IGNORECASE)
+    return f"{found.group(2)} {found.group(3).strip()}" if found else None

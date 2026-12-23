@@ -17,7 +17,10 @@ else:
         st.subheader("Karachi weather")
         st.caption(common.local_text(latest["created_at"]))
         st.markdown(str(latest["text"]))
+    common.origin_notice(latest["forecast_origin_time"], "forecast this report is based on")
     provider = "an unrecorded provider" if pd.isna(latest["provider"]) else latest["provider"]
+    if not pd.isna(latest["model"]):
+        provider = f"{provider} ({latest['model']})"
     level = latest["fallback_level"]
     if pd.isna(level):
         fallback = "Whether a fallback was used is not recorded."

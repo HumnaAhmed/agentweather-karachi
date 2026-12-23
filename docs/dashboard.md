@@ -65,10 +65,12 @@ Each log group holds one test row that cannot be deleted. Rows with
 | `load_forecast` | `forecast_ledger` (1) | target_time_utc, metric, value, model_name, model_version, origin_time_utc |
 | `load_recent_observations` | `karachi_observations` (2) | timestamp_utc and the 8 targets |
 | `load_alerts` | `alert_log` (1) | created_at, level, metric, hours, reason |
-| `load_weather_report` | `weather_report_log` (1) | text, created_at, provider, fallback_level |
+| `load_weather_report` | `weather_report_log` (1) | text, created_at, provider, model, fallback_level, forecast_origin_time |
 | `load_agent_calls` | `agent_call_log` (1) | created_at, agent, provider, model, latency_ms, status, fallback_level |
 | `load_failed_calls` | `agent_failure_log` (1) | created_at, agent, provider, model, status, error, fallback_level |
-| `load_drift_events` | `drift_log` (1) | created_at, kind, metric, statistic, threshold, action |
+| `load_drift_events` | `drift_log` (1) | created_at, kind, metric, statistic_name, statistic, threshold, triggered, window_description, action |
+| `load_forecast_history` | `forecast_ledger` (1), rows with an `actual_value` | target_time_utc, metric, value, actual_value, horizon_hours, origin_time_utc, model_name, model_version |
+| `load_explanations` | `explanations` (1), newest `origin_time` of each metric and method | metric, model_name, model_version, method, scope, feature, importance, rank, origin_time, sample_size, fit_score, unit, created_at |
 | `load_model_table` | Model Registry, newest version of `karachi_<target>` | target, model_name, model_version, family, rmse, mae, r2, baseline_rmse, baseline_mae, baseline_r2 |
 
 ## Calls and fallbacks
@@ -91,16 +93,16 @@ that was never written to the log is missing from the counts.
 
 ## What each page reads
 
-| Page | Reads | With the Feature Store on 20 December 2026 |
+| Page | Reads | With the Feature Store on 23 December 2026 |
 |---|---|---|
 | Home | `karachi_observations` | real latest observation |
-| Forecast | `forecast_ledger`, `karachi_observations` | no data yet |
-| Weather report | `weather_report_log` | no data yet |
-| Agent activity | `alert_log`, `agent_call_log`, `agent_failure_log` | no data yet |
+| Forecast | `forecast_ledger`, `karachi_observations` | 24 hours of all 8 metrics from the 04:00 Karachi origin, with a warning that it was 10 hours old; 19 hours compared with actuals per metric |
+| Weather report | `weather_report_log` | the newest report, with the origin of its forecast (04:00 Karachi) and the same warning |
+| Agent activity | `alert_log`, `agent_call_log`, `agent_failure_log` | 3 alerts in the last 24 hours, 12 call attempts, 6 failed or fallback rows |
 | EDA | `docs/eda/*.png`, `docs/eda_findings.md` | the fixed report, on any backend |
 | Model performance | Model Registry | registered champions |
-| Explainability | Model Registry | the registered models; no SHAP or LIME yet |
-| Drift | `drift_log` | no data yet |
+| Explainability | `explanations`, Model Registry | 609 rows: charts for all 8 metrics (origin 11:00 Karachi) |
+| Drift | `drift_log` | newest check (06:11 Karachi): 30 statistics, 0 triggered, 8 model checks skipped for lack of data |
 
 The EDA findings have no text for individual figures, so each figure is captioned
 with its file name and the findings for its metric are shown above it.
@@ -133,3 +135,48 @@ time zone.
   "chance of" when the probability is under 50%, otherwise "likely".
 - **Stale data**: a warning appears when the newest observation is more than 3
   hours old, the same limit as `scripts/forecast_now.py`.
+
+## Forecast age
+
+The Forecast and Weather report pages show when the forecast was made (its
+origin, in Karachi time) and how old it is. Over 8 hours (`FORECAST_OLD_AFTER_HOURS`)
+they show a warning, not an error: the agents run every 3 hours and GitHub can
+delay a run. The Weather report page uses the origin stored in the report row
+(`forecast_origin_time`).
+
+## Past forecasts against what happened
+
+The Forecast page compares forecasts with the actual values in the ledger for
+the last 48 hours (`HISTORY_HOURS`), ending at the newest hour that has an actual.
+Several runs forecast the same hour; the newest run is kept, so the forecast
+shown there has a different lead time for different hours. Wind direction uses
+the shortest way round the circle. A metric is shown only when at least 6 hours
+(`MIN_COMPARED_HOURS`) have an actual; otherwise the page says there are not
+enough actuals yet.
+
+## Drift page
+
+Each statistic is shown with the `threshold` stored in its own `drift_log` row and
+the stored `triggered` flag. The thresholds therefore are the ones in force when
+the check ran, and can differ from `drift_config.py` today. A model-drift row
+whose window text says "not enough data" has no statistic and is shown as "not
+checked"; the page quotes the minimum (24 hours with actuals) from that text.
+A target in `ERROR_RATIO_LOG_ONLY` can be triggered and still not request
+training; its action text says so.
+
+## Explainability page
+
+It reads the newest set of rows for each metric and method from `explanations`
+(see `docs/explainability.md`). One chart per method and unit, so two units never
+share an axis. LIME charts show `fit_score` beside them, with a warning below
+0.6 (`LOW_FIT_SCORE`, this page's own choice). The page repeats the cautions of
+`docs/explainability.md`: not cause and effect, approximate LSTM SHAP with
+measured accuracy for `aqi` and `wind_dir` only, the wet-probability LIME,
+the two SHAP charts of `precip_mm` and the sin/cos units of `wind_dir`.
+
+## Tests
+
+`tests/test_dashboard_pages.py` runs every page with Streamlit's AppTest on the
+sample backend, on an empty Feature Store and on a filled one (fake groups). It is
+skipped when Streamlit is not installed, so it runs only with `--group app`
+(the tests workflow does not install it).

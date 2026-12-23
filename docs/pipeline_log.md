@@ -663,3 +663,8 @@
 - `src/agentweather/explain/` and `scripts/compute_explanations.py` explain the 8 champions: global SHAP per input, one LIME explanation of the newest row. Hurdle: separate methods for the wet probability and the amount. LSTM units are real units (saved `target_std`), `wind_dir` is sin/cos.
 - New feature group `explanations` v1: 609 rows written in one batch (126 s), read back with unique ids, job FINISHED/SUCCEEDED. Docs: `docs/explainability.md`.
 - `.github/workflows/explain.yml` is an untracked draft; it has not been pushed or run.
+
+## Dashboard: explanations, forecast age, past forecasts, drift (23 December 2026)
+
+- Explainability page now reads the `explanations` group (SHAP and LIME charts per metric, `fit_score` beside every LIME chart, one unit per chart). Forecast and Weather report pages show the forecast origin and its age, with a warning over 8 hours. The Forecast page compares the last 48 hours of forecasts with actuals. The Drift page shows each statistic with its stored threshold and `triggered` flag. Details in `docs/dashboard.md`.
+- Every page is run with AppTest in `tests/test_dashboard_pages.py` (sample, empty and filled Feature Store).

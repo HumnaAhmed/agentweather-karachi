@@ -70,8 +70,54 @@ def model_note(rows: pd.DataFrame) -> None:
     )
 
 
+def past_forecasts(history: pd.DataFrame) -> None:
+    """Forecasts of the last 48 hours next to what was measured."""
+    st.subheader("Past forecasts against what happened")
+    compared = data.compared_with_actuals(history)
+    if compared.empty:
+        common.no_data(history, "no forecast has an actual value yet.")
+        return
+    summary = data.comparison_summary(compared)
+    enough = summary.loc[summary["hours"] >= data.MIN_COMPARED_HOURS]
+    st.caption(
+        f"Hours with an actual value, up to {common.local_text(compared['target_time_utc'].max())}, "
+        f"at most {data.HISTORY_HOURS} hours back. Where several runs forecast the same hour, "
+        "the newest run is used. Error is forecast minus actual; wind direction uses the "
+        "shortest way round the circle (degrees)."
+    )
+    if enough.empty:
+        st.info(
+            f"Not enough actuals yet: a metric needs at least {data.MIN_COMPARED_HOURS} hours "
+            f"with an actual value, the most so far is {int(summary['hours'].max())}."
+        )
+        return
+    table = enough.rename(columns={"hours": "Hours compared", "mean_abs_error": "Mean absolute error"})
+    table.index = [common.LABELS[metric] for metric in table.index]
+    st.dataframe(table, width="stretch")
+    short = sorted(set(summary.index) - set(enough.index))
+    if short:
+        st.caption("Fewer than "
+                   f"{data.MIN_COMPARED_HOURS} hours with an actual, not shown: "
+                   + ", ".join(common.LABELS[metric] for metric in short) + ".")
+    metric = st.selectbox("Metric", list(enough.index), format_func=common.LABELS.get)
+    rows = compared.loc[compared["metric"] == metric]
+    figure = go.Figure()
+    mode = "markers" if metric == "wind_dir" else "lines+markers"
+    for column, name, colour in (("actual_value", "Actual", "#ff7f0e"), ("value", "Forecast", "#1f77b4")):
+        figure.add_trace(go.Scatter(
+            y=rows[column], name=name, mode=mode, hovertemplate=HOVER,
+            marker={"color": colour}, line={"color": colour}, **times(rows),
+        ))
+    figure.update_yaxes(title_text=common.LABELS[metric])
+    show(figure, f"{common.LABELS[metric]}: forecast and actual")
+    st.caption(
+        f"{common.LABELS[metric]}: model {rows['model_name'].iloc[-1]}, "
+        f"{len(rows)} hours, mean absolute error {rows['abs_error'].mean():.2f}."
+    )
+
+
 common.start("24 hour forecast")
-forecast, observations = common.load("forecast", "observations")
+forecast, observations, history = common.load("forecast", "observations", "forecast_history")
 
 age = data.age_hours(observations["timestamp_utc"])
 if age is None:
@@ -83,6 +129,7 @@ if forecast.empty:
     common.no_data(forecast, "no forecast has been recorded.")
 else:
     now = pd.Timestamp.now(tz="UTC")
+    common.origin_notice(forecast["origin_time_utc"].max())
     if forecast["target_time_utc"].max() < now:
         st.warning("All the hours of this forecast are already past.")
     by_metric = {metric: rows for metric, rows in forecast.groupby("metric")}
@@ -162,5 +209,7 @@ else:
         "uv_category": "UV category", "rain": "Rain", "wind_from": "Wind from",
     })
     st.dataframe(table, hide_index=True, width="stretch")
+
+past_forecasts(history)
 
 common.footer()

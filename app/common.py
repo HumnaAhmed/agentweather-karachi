@@ -30,6 +30,8 @@ _LOADERS = {
     "agent_calls": data.load_agent_calls,
     "failed_calls": data.load_failed_calls,
     "drift_events": data.load_drift_events,
+    "forecast_history": data.load_forecast_history,
+    "explanations": data.load_explanations,
     "model_table": data.load_model_table,
 }
 
@@ -74,6 +76,20 @@ def local_text(value) -> str:
     if pd.isna(value):
         return "time not recorded"
     return data.to_local(value).strftime("%d %b %Y %H:%M") + " Karachi time"
+
+
+def origin_notice(origin, what: str = "forecast") -> None:
+    """When the forecast was made and how old that is; a warning, not an error, if old."""
+    if pd.isna(origin):
+        st.caption(f"The time the {what} was made is not recorded.")
+        return
+    age = data.age_hours(pd.Series([origin]))
+    st.caption(f"The {what} was made from data up to {local_text(origin)} ({data.ago_text(age)}).")
+    if data.is_old_forecast(age):
+        st.warning(
+            f"The {what} is {age:.0f} hours old. The agents should run every 3 hours; "
+            f"it is flagged after {data.FORECAST_OLD_AFTER_HOURS} hours because GitHub can delay runs."
+        )
 
 
 def show_table(frame: pd.DataFrame) -> None:
