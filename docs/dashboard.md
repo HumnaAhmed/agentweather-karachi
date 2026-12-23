@@ -32,7 +32,8 @@ The `app` group is not installed by ingestion or by the tests workflow.
 
 | Variable | Values | Effect |
 |---|---|---|
-| `DASHBOARD_BACKEND` | `feature_store` (default), `sample` | Where the data comes from. `sample` is small, made-up data, and is used only when set here. |
+| `DASHBOARD_BACKEND` | `feature_store` (default), `snapshot`, `sample` | Where the data comes from. `sample` is small, made-up data, and is used only when set here. |
+| `DASHBOARD_SNAPSHOT_URL` | an https address or a folder | Where `snapshot` reads its files. |
 
 The `feature_store` backend never falls back to sample data: a table with no
 rows gives a "No data yet" message.
@@ -46,6 +47,28 @@ for 10 minutes.
 
 There is one backend for the whole screen, so sample and real rows are never
 mixed. Every page with sample data shows "SAMPLE DATA, not real forecasts".
+
+## Snapshot backend
+
+The public app uses it (see `docs/deployment.md`). It reads the CSV files and
+`manifest.json` written by `scripts/export_dashboard_data.py`, needs no account,
+and keeps what it fetched for 5 minutes (`SNAPSHOT_CACHE_SECONDS`). A file that
+cannot be fetched gives an error on the page, never sample data. Every page ends
+with the export time in Karachi time and warns when it is over 8 hours old
+(`SNAPSHOT_OLD_AFTER_HOURS`).
+
+To try it on your machine:
+
+```powershell
+uv run python scripts/export_dashboard_data.py --out $env:TEMP\aw-snapshot
+$env:DASHBOARD_BACKEND = "snapshot"
+$env:DASHBOARD_SNAPSHOT_URL = "$env:TEMP\aw-snapshot"
+uv run --group app streamlit run app/streamlit_app.py
+```
+
+The export applies the test-row filter, refuses to write when a read fails or a
+text looks like a secret, and is limited to 2,000,000 bytes (about 157,000 on
+23 December 2026).
 
 ## Tables read
 

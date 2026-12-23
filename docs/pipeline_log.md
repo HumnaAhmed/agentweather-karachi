@@ -668,3 +668,13 @@
 
 - Explainability page now reads the `explanations` group (SHAP and LIME charts per metric, `fit_score` beside every LIME chart, one unit per chart). Forecast and Weather report pages show the forecast origin and its age, with a warning over 8 hours. The Forecast page compares the last 48 hours of forecasts with actuals. The Drift page shows each statistic with its stored threshold and `triggered` flag. Details in `docs/dashboard.md`.
 - Every page is run with AppTest in `tests/test_dashboard_pages.py` (sample, empty and filled Feature Store).
+
+## Public dashboard from a snapshot (23 December 2026)
+
+- `scripts/export_dashboard_data.py` writes what the pages show to CSV files and a
+  manifest (about 157 KB), and refuses on a failed read or secret-like text.
+- New backend `DASHBOARD_BACKEND=snapshot`; every page shows the export time and
+  warns after 8 hours. All 8 pages matched the Feature Store backend in AppTest.
+- `app/requirements.txt` and `docs/deployment.md` for Streamlit Community Cloud;
+  not yet deployed.
+- `publish_dashboard_data.yml` is a draft, waiting for review; not pushed, never run.

@@ -218,3 +218,27 @@ def test_agent_activity_shows_provider_and_model(monkeypatch):
     columns = [list(item.value.columns) for item in test.dataframe]
     assert any({"provider", "model"} <= set(c) for c in columns)
     assert all("provider" in c and "model" in c for c in columns if "agent" in c)
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_every_page_says_when_the_snapshot_was_exported(page, monkeypatch, tmp_path):
+    old = pd.Timestamp.now(tz="UTC") - pd.Timedelta(hours=10)
+    (tmp_path / data.MANIFEST).write_text(f'{{"exported_at": "{old.isoformat()}"}}', encoding="utf-8")
+    for name in data.COLUMNS:
+        data.sample_frame(name).to_csv(tmp_path / f"{name}.csv", index=False)
+    monkeypatch.setenv(data.SNAPSHOT_VARIABLE, str(tmp_path))
+    test = run(page, monkeypatch, data.SNAPSHOT)
+    assert not test.exception, test.exception
+    assert not test.error
+    assert not any("SAMPLE DATA" in item.value for item in test.warning)
+    assert "Data exported at" in text(test) and "10 hours ago" in text(test)
+    assert any("This data is 10 hours old" in item.value for item in test.warning)
+
+
+def test_a_snapshot_that_cannot_be_fetched_is_an_error(monkeypatch, tmp_path):
+    monkeypatch.setenv(data.SNAPSHOT_VARIABLE, str(tmp_path))
+    test = run("7_Drift.py", monkeypatch, data.SNAPSHOT)
+    assert not test.exception
+    errors = [item.value for item in test.error]
+    assert any("could not fetch drift_events.csv" in value for value in errors)
+    assert not any("No data yet" in item.value for item in test.info)

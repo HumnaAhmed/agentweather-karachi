@@ -1,15 +1,20 @@
 """Page frame shared by all pages: banner, cached loading, notes and footer."""
 
+import sys
 from pathlib import Path
 
 import pandas as pd
 import streamlit as st
 
-from agentweather import dashboard_data as data
-from agentweather.config import CITY_NAME, LATITUDE, LONGITUDE, TIMEZONE
+ROOT = Path(__file__).resolve().parents[1]
+# The hosted app installs app/requirements.txt only, not this project itself.
+sys.path.append(str(ROOT / "src"))
+
+from agentweather import dashboard_data as data  # noqa: E402
+from agentweather.config import CITY_NAME, LATITUDE, LONGITUDE, TIMEZONE  # noqa: E402
 
 
-DOCS = Path(__file__).resolve().parents[1] / "docs"
+DOCS = ROOT / "docs"
 
 LABELS = {
     "aqi": "US AQI",
@@ -41,6 +46,16 @@ def _load(name: str, backend: str) -> pd.DataFrame:
     return _LOADERS[name](backend=backend)
 
 
+@st.cache_data(ttl=data.SNAPSHOT_CACHE_SECONDS, show_spinner="Loading data")
+def _load_snapshot(name: str, location: str) -> pd.DataFrame:
+    return _LOADERS[name](backend=data.SNAPSHOT)
+
+
+@st.cache_data(ttl=data.SNAPSHOT_CACHE_SECONDS, show_spinner=False)
+def _exported_at(location: str) -> str:
+    return data.load_manifest()["exported_at"]
+
+
 def start(title: str) -> None:
     st.set_page_config(page_title=f"{title} - AgentWeather {CITY_NAME}", layout="wide")
     st.title(title)
@@ -51,12 +66,15 @@ def load(*names: str) -> list[pd.DataFrame]:
     backend = data.requested_backend()
     if backend == data.SAMPLE:
         st.warning("SAMPLE DATA, not real forecasts")
-    frames = [_load(name, backend) for name in names]
+    cached, key = _load, backend
+    if backend == data.SNAPSHOT:
+        cached, key = _load_snapshot, data.snapshot_location()
+    frames = [cached(name, key) for name in names]
     for name, frame in zip(names, frames):
         label = name.replace("_", " ")
         if "problem" in frame.attrs:
             # Do not keep a failed read for ten minutes.
-            _load.clear(name, backend)
+            cached.clear(name, key)
             st.error(f"Could not read the {label} data ({frame.attrs['problem']}).")
         if "missing" in frame.attrs:
             st.warning(
@@ -102,8 +120,27 @@ def show_table(frame: pd.DataFrame) -> None:
     st.dataframe(shown, hide_index=True, width="stretch")
 
 
+def export_note() -> None:
+    """How old the snapshot is; nothing on the other backends."""
+    if data.requested_backend() != data.SNAPSHOT:
+        return
+    try:
+        exported = pd.Timestamp(_exported_at(data.snapshot_location()))
+    except Exception as error:
+        st.error(f"Could not read when the data was exported ({type(error).__name__}).")
+        return
+    age = data.age_hours(pd.Series([exported]))
+    st.caption(f"Data exported at {local_text(exported)} ({data.ago_text(age)}).")
+    if age > data.SNAPSHOT_OLD_AFTER_HOURS:
+        st.warning(
+            f"This data is {age:.0f} hours old. New exports should arrive every few hours, "
+            "so something may have stopped."
+        )
+
+
 def footer() -> None:
     st.divider()
+    export_note()
     st.caption(
         "[Weather data by Open-Meteo.com](https://open-meteo.com/) "
         "([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). "

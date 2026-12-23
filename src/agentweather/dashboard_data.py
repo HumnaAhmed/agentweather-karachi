@@ -9,22 +9,53 @@ All times are UTC. docs/dashboard.md describes the tables.
 import contextlib
 import functools
 import io
+import json
 import math
 import os
 import re
 import threading
+import urllib.request
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from agentweather.config import TARGET_COLUMNS, TIMEZONE
-from agentweather.eda import AQI_CATEGORIES, UV_CATEGORIES
 
 
 FEATURE_STORE = "feature_store"
 SAMPLE = "sample"
+SNAPSHOT = "snapshot"
 BACKEND_VARIABLE = "DASHBOARD_BACKEND"
+
+# The snapshot backend reads files written by scripts/export_dashboard_data.py from
+# this base: an https address or a local folder.
+SNAPSHOT_VARIABLE = "DASHBOARD_SNAPSHOT_URL"
+MANIFEST = "manifest.json"
+# The same 5 minutes raw.githubusercontent.com lets a file be cached.
+SNAPSHOT_CACHE_SECONDS = 300
+FETCH_TIMEOUT_SECONDS = 20
+# Each export follows a workflow run, and GitHub has left up to 5 hours between
+# scheduled ingestion runs, so only a longer gap is flagged.
+SNAPSHOT_OLD_AFTER_HOURS = 8
+
+# The same categories as agentweather.eda, which the hosted app cannot import
+# because it needs statsmodels. Upper bounds, applied after rounding.
+AQI_CATEGORIES = (
+    (50, "Good"),
+    (100, "Moderate"),
+    (150, "Unhealthy for Sensitive Groups"),
+    (200, "Unhealthy"),
+    (300, "Very Unhealthy"),
+    (np.inf, "Hazardous"),
+)
+UV_CATEGORIES = (
+    (2, "Low"),
+    (5, "Moderate"),
+    (7, "High"),
+    (10, "Very High"),
+    (np.inf, "Extreme"),
+)
 
 # Ingestion is meant to run hourly, so three hours means runs have been missed.
 STALE_AFTER_HOURS = 3
@@ -126,8 +157,8 @@ _READ_LOCK = threading.Lock()
 def requested_backend(env=None) -> str:
     env = os.environ if env is None else env
     name = env.get(BACKEND_VARIABLE, "").strip().lower() or FEATURE_STORE
-    if name not in (FEATURE_STORE, SAMPLE):
-        raise ValueError(f"{BACKEND_VARIABLE} must be {FEATURE_STORE} or {SAMPLE}.")
+    if name not in (FEATURE_STORE, SAMPLE, SNAPSHOT):
+        raise ValueError(f"{BACKEND_VARIABLE} must be {FEATURE_STORE}, {SNAPSHOT} or {SAMPLE}.")
     return name
 
 
@@ -215,10 +246,53 @@ def _from_feature_store(name: str, read) -> pd.DataFrame:
     return result
 
 
+def snapshot_location(env=None) -> str:
+    env = os.environ if env is None else env
+    return env.get(SNAPSHOT_VARIABLE, "").strip()
+
+
+def _snapshot_text(filename: str) -> str:
+    base = snapshot_location()
+    if not base:
+        raise LookupError(f"{SNAPSHOT_VARIABLE} is not set")
+    if base.startswith(("https://", "http://")):
+        address = f"{base.rstrip('/')}/{filename}"
+        with urllib.request.urlopen(address, timeout=FETCH_TIMEOUT_SECONDS) as response:
+            return response.read().decode("utf-8")
+    return (Path(base) / filename).read_text(encoding="utf-8")
+
+
+def load_manifest() -> dict:
+    """When the snapshot was exported; raises when it cannot be fetched."""
+    return json.loads(_snapshot_text(MANIFEST))
+
+
+def _from_snapshot(name: str) -> pd.DataFrame:
+    try:
+        # Only an empty field is missing, so that "none" stays a word. Numbers are
+        # parsed exactly; text is kept as text.
+        raw = pd.read_csv(
+            io.StringIO(_snapshot_text(f"{name}.csv")),
+            dtype={column: str for column in COLUMNS[name] if column not in NUMBER_COLUMNS},
+            keep_default_na=False, na_values=[""], float_precision="round_trip",
+        )
+        for column in BOOLEAN_COLUMNS:
+            if column in raw:
+                raw[column] = raw[column].map({"True": True, "False": False})
+        return conform(raw, name, SNAPSHOT)
+    except Exception as error:
+        result = conform(None, name, SNAPSHOT)
+        reason = str(error) if isinstance(error, LookupError) else type(error).__name__
+        result.attrs["problem"] = f"could not fetch {name}.csv: {reason}"
+        return result
+
+
 def _load(name: str, backend: str | None) -> pd.DataFrame:
     backend = backend or requested_backend()
     if backend == SAMPLE:
         return conform(sample_frame(name), name, SAMPLE)
+    if backend == SNAPSHOT:
+        return _from_snapshot(name)
     return _from_feature_store(name, lambda: _read_group(name))
 
 
@@ -296,10 +370,12 @@ def _registry_rows() -> pd.DataFrame:
                     "model_version": model.version,
                     "family": family.group(1) if family else None,
                     **(model.training_metrics or {}),
+                    # Not shown by the pages; the snapshot export keeps it.
+                    "created": getattr(model, "created", None),
                 }
             )
     # A metric the registry has no value for is left out there, not an error.
-    return pd.DataFrame(rows).reindex(columns=COLUMNS["model_table"])
+    return pd.DataFrame(rows).reindex(columns=[*COLUMNS["model_table"], "created"])
 
 
 def load_forecast_history(backend: str | None = None) -> pd.DataFrame:
@@ -331,6 +407,8 @@ def load_model_table(backend: str | None = None) -> pd.DataFrame:
     backend = backend or requested_backend()
     if backend == SAMPLE:
         return conform(sample_frame("model_table"), "model_table", SAMPLE)
+    if backend == SNAPSHOT:
+        return _from_snapshot("model_table")
     return _from_feature_store("model_table", _registry_rows)
 
 
