@@ -24,15 +24,16 @@ def history(shift: float = 0.0, hours: int = 336) -> pd.DataFrame:
     return pd.DataFrame({"timestamp_utc": times, **data})
 
 
-def ledger(error: float, hours: int = 48) -> pd.DataFrame:
+def ledger(error: float, hours: int = 48, errors: dict | None = None) -> pd.DataFrame:
     rows = []
     for metric in TARGET_COLUMNS:
+        error_here = (errors or {}).get(metric, error)
         for hour in range(hours):
             target = NOW_EPOCH - 3600 * (hour + 1)
             rows.append(dict(forecast_id=len(rows) + 10, created_at=1, updated_at=1,
                              origin_time_utc=target - 86400, target_time_utc=target,
                              horizon_hours=24, metric=metric, value=50.0, model_name="m",
-                             model_version=1, actual_value=50.0 + error, abs_error=abs(error)))
+                             model_version=1, actual_value=50.0 + error_here, abs_error=abs(error_here)))
     return pd.DataFrame(rows)
 
 
@@ -65,15 +66,15 @@ def test_shifted_inputs_trigger_and_ask_for_training():
 
 
 def test_large_model_error_triggers_the_error_ratio():
-    out, deps = run(history(0.0), ledger(error=12.0))
+    out, deps = run(history(0.0), ledger(error=20.0))
     model = [r for r in deps.log.rows["drift_log"] if r["kind"] == "model_error_ratio"]
     assert all(r["triggered"] for r in model) and out["train_needed"] is True
-    assert model[0]["statistic"] == pytest.approx(12.0)
+    assert model[0]["statistic"] == pytest.approx(20.0)
 
 
 def test_switch_off_logs_the_trigger_but_never_sets_train_needed(monkeypatch):
     monkeypatch.setattr(config, "DRIFT_TRAIN_ENABLED", False)
-    out, deps = run(history(3.0), ledger(12.0))
+    out, deps = run(history(3.0), ledger(20.0))
     rows = deps.log.rows["drift_log"]
     assert any(r["triggered"] for r in rows) and out["train_needed"] is False
     assert all(r["action"] != "train_requested" for r in rows)
@@ -120,3 +121,37 @@ def test_event_ids_are_unique_within_a_buffer():
     log.add("drift_log", [{"event_id": 5}, {"event_id": 5}])
     log.add("drift_log", [{"event_id": 5}])
     assert sorted(r["event_id"] for r in log.rows["drift_log"]) == [5, 6, 7]
+
+
+def test_log_only_targets_are_logged_but_never_ask_for_training():
+    big = {metric: 0.5 for metric in TARGET_COLUMNS} | {"precip_mm": 30.0, "precip_prob": 30.0}
+    out, deps = run(history(0.0), ledger(0.5, errors=big))
+    rain = [r for r in deps.log.rows["drift_log"]
+            if r["kind"] == "model_error_ratio" and r["metric"] in ("precip_mm", "precip_prob")]
+    assert all(r["triggered"] for r in rain)
+    assert {r["action"] for r in rain} == {"triggered; logged only, this target never requests training"}
+    assert out["train_needed"] is False
+
+
+def test_another_target_still_asks_when_a_log_only_target_also_triggers():
+    big = {metric: 0.5 for metric in TARGET_COLUMNS} | {"precip_mm": 30.0, "aqi": 30.0}
+    out, deps = run(history(0.0), ledger(0.5, errors=big))
+    actions = {r["metric"]: r["action"] for r in deps.log.rows["drift_log"] if r["kind"] == "model_error_ratio"}
+    assert out["train_needed"] is True
+    assert actions["aqi"] == "train_requested" and "logged only" in actions["precip_mm"]
+
+
+def test_chosen_thresholds_and_the_switch(monkeypatch):
+    monkeypatch.undo()
+    import re
+    from pathlib import Path
+
+    source = Path(config.__file__).read_text(encoding="utf-8")
+    assert re.search(r"^DRIFT_TRAIN_ENABLED = False$", source, re.MULTILINE)
+    assert config.ERROR_RATIO_LOG_ONLY == ("precip_mm", "precip_prob")
+    assert config.PSI_LIMITS["aqi"] == 9.022 and config.PSI_LIMITS["uv_index"] == 0.299
+    assert config.KS_LIMITS["wind_dir_cos"] == 0.571 and config.KS_LIMITS["pm10_ug_m3"] == 0.788
+    assert config.ERROR_RATIO_LIMITS["wind_speed"] == 1.526 and config.ERROR_RATIO_LIMITS["precip_mm"] == 17.427
+    assert set(config.PSI_LIMITS) == set(config.KS_LIMITS) and len(config.PSI_LIMITS) == 11
+    assert set(config.ERROR_RATIO_LIMITS) == set(TARGET_COLUMNS)
+    assert source.count("Chosen by Humna") == 3 and "provisional" not in source.lower().replace("provisional: one day", "")

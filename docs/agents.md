@@ -82,9 +82,12 @@ the recent ledger already holds.
 
 ## Drift and the training switch
 
-Settings are in `src/agentweather/agents/drift_config.py`. Every threshold there
-is provisional, to be chosen and justified by Humna (currently set B of
-`docs/drift_thresholds.md`).
+Settings are in `src/agentweather/agents/drift_config.py`. The thresholds were
+chosen by Humna on 23 December 2026 from `docs/drift_thresholds_agent_windows.md`:
+PSI and KS use each variable's own p99 (set C); the error ratio uses each target's
+own p95 (set B), except `precip_mm` and `precip_prob`, which are logged (and marked
+triggered when over their limit) but never set `train_needed`
+(`ERROR_RATIO_LOG_ONLY`). The minimum of 24 hours with actuals is still provisional.
 
 - Data drift: PSI and KS of the 8 targets (wind direction as sine and cosine),
   `pm2_5_ug_m3` and `pm10_ug_m3`; the last 168 hours against the 168 hours before.

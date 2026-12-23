@@ -87,6 +87,10 @@ def recently_requested(deps: Deps, now_epoch: int) -> int | None:
 def decide(rows: list[dict], deps: Deps, now_epoch: int) -> bool:
     """Set each row's action; True when this run asks for training."""
     hit = [row for row in rows if row["triggered"]]
+    for row in hit:
+        if row["kind"] == "model_error_ratio" and row["metric"] in config.ERROR_RATIO_LOG_ONLY:
+            row["action"] = "triggered; logged only, this target never requests training"
+    hit = [row for row in hit if row["action"] == "none"]
     if not hit:
         return False
     if not config.DRIFT_TRAIN_ENABLED:
