@@ -1,5 +1,6 @@
 """Every dashboard page run with Streamlit's AppTest, on both backends."""
 
+import json
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -242,3 +243,25 @@ def test_a_snapshot_that_cannot_be_fetched_is_an_error(monkeypatch, tmp_path):
     errors = [item.value for item in test.error]
     assert any("could not fetch drift_events.csv" in value for value in errors)
     assert not any("No data yet" in item.value for item in test.info)
+
+
+BANNER = ("Degraded mode: forecasts computed outside the Feature Store because Hopsworks "
+          "free-tier compute is exhausted.")
+
+
+@pytest.mark.parametrize("page", PAGES)
+@pytest.mark.parametrize("degraded", [True, False])
+def test_the_degraded_banner_follows_the_manifest(page, degraded, monkeypatch, tmp_path):
+    manifest = {"exported_at": pd.Timestamp.now(tz="UTC").isoformat()}
+    if degraded:
+        manifest["degraded"] = {"generated_at": "2026-12-24T15:30:00+00:00", "reasons": ["test"]}
+    (tmp_path / data.MANIFEST).write_text(json.dumps(manifest), encoding="utf-8")
+    for name in data.COLUMNS:
+        data.sample_frame(name).to_csv(tmp_path / f"{name}.csv", index=False)
+    monkeypatch.setenv(data.SNAPSHOT_VARIABLE, str(tmp_path))
+    test = run(page, monkeypatch, data.SNAPSHOT)
+    assert not test.exception, test.exception
+    banners = [item.value for item in test.warning if item.value.startswith(BANNER)]
+    assert len(banners) == (1 if degraded else 0)
+    if degraded:
+        assert banners[0].endswith("Generated 24 Dec 2026 20:30 Karachi time.")

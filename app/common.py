@@ -56,9 +56,31 @@ def _exported_at(location: str) -> str:
     return data.load_manifest()["exported_at"]
 
 
+@st.cache_data(ttl=data.SNAPSHOT_CACHE_SECONDS, show_spinner=False)
+def _degraded(location: str) -> dict | None:
+    return data.load_manifest().get("degraded")
+
+
+def degraded_banner() -> None:
+    """Shown on every page while the snapshot comes from degraded agents runs."""
+    if data.requested_backend() != data.SNAPSHOT:
+        return
+    try:
+        info = _degraded(data.snapshot_location())
+    except Exception:
+        # The footer reports a manifest that cannot be read.
+        return
+    if info:
+        st.warning(
+            "Degraded mode: forecasts computed outside the Feature Store because Hopsworks "
+            f"free-tier compute is exhausted. Generated {local_text(info['generated_at'])}."
+        )
+
+
 def start(title: str) -> None:
     st.set_page_config(page_title=f"{title} - AgentWeather {CITY_NAME}", layout="wide")
     st.title(title)
+    degraded_banner()
 
 
 def load(*names: str) -> list[pd.DataFrame]:
