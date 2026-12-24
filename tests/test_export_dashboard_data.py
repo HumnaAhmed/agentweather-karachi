@@ -125,3 +125,85 @@ def test_manifest_is_valid_json(tmp_path):
     exporter.export(tmp_path, sample_loaders(), NOW)
     manifest = json.loads((tmp_path / data.MANIFEST).read_text(encoding="utf-8"))
     assert set(manifest["bytes"]) == {f"{name}.csv" for name in manifest["rows"]}
+
+
+# The publisher's order: newer data is never replaced by older.
+
+def folder_with(path, tables, **info):
+    path.mkdir(exist_ok=True)
+    for name, frame in tables.items():
+        frame.to_csv(path / f"{name}.csv", index=False)
+    for filename, content in info.items():
+        (path / f"{filename}.json").write_text(json.dumps(content), encoding="utf-8")
+    return path
+
+
+def shifted(name, hours, **changes):
+    """A sample table made ``hours`` after NOW."""
+    frame = data.sample_frame(name, NOW + pd.Timedelta(hours=hours)).assign(**changes)
+    return data.conform(frame, name, data.FEATURE_STORE)
+
+
+def degraded_run(path, hours=5):
+    when = (NOW + pd.Timedelta(hours=hours)).isoformat()
+    tables = {name: shifted(name, hours) for name in ("forecast", "observations", "weather_report")}
+    tables["weather_report"] = tables["weather_report"].assign(text="degraded report")
+    return folder_with(path, tables, degraded={"generated_at": when, "reasons": ["test"]})
+
+
+def published(folder):
+    def read(name):
+        return data.parse_csv((folder / f"{name}.csv").read_text(encoding="utf-8"), name)
+
+    manifest = json.loads((folder / data.MANIFEST).read_text(encoding="utf-8"))
+    return manifest, read
+
+
+def test_degraded_results_are_laid_over_the_export_and_marked(tmp_path):
+    overlay = degraded_run(tmp_path / "overlay")
+    exporter.export(tmp_path / "out", sample_loaders(), NOW, overlay=overlay)
+    manifest, read = published(tmp_path / "out")
+    assert manifest["mode"] == "degraded" and manifest["degraded"]["reasons"] == ["test"]
+    assert read("weather_report")["text"].tolist() == ["degraded report"]
+    assert read("forecast")["origin_time_utc"].max() > NOW
+    assert read("observations")["timestamp_utc"].max() > NOW
+
+
+def test_a_later_export_without_an_artifact_keeps_the_degraded_results(tmp_path):
+    exporter.export(tmp_path / "first", sample_loaders(), NOW, overlay=degraded_run(tmp_path / "overlay"))
+    exporter.export(tmp_path / "second", sample_loaders(), NOW, previous=tmp_path / "first")
+    manifest, read = published(tmp_path / "second")
+    assert manifest["mode"] == "degraded"
+    assert read("weather_report")["text"].tolist() == ["degraded report"]
+    assert read("forecast").equals(published(tmp_path / "first")[1]("forecast"))
+
+
+def test_an_older_degraded_run_never_replaces_a_newer_one(tmp_path):
+    newer = degraded_run(tmp_path / "newer", hours=8)
+    exporter.export(tmp_path / "first", sample_loaders(), NOW, overlay=newer)
+    older = degraded_run(tmp_path / "older", hours=2)
+    exporter.export(tmp_path / "second", sample_loaders(), NOW,
+                    previous=tmp_path / "first", overlay=older)
+    for name in ("forecast", "observations", "weather_report"):
+        before, after = published(tmp_path / "first")[1](name), published(tmp_path / "second")[1](name)
+        column = {"forecast": "origin_time_utc", "observations": "timestamp_utc"}.get(name, "created_at")
+        assert after[column].max() == before[column].max(), name
+
+
+def test_a_newer_feature_store_run_ends_degraded_mode(tmp_path):
+    exporter.export(tmp_path / "first", sample_loaders(), NOW, overlay=degraded_run(tmp_path / "overlay"))
+    recovered = {name: (lambda name=name: shifted(name, 10)) for name in exporter.LOADERS}
+    exporter.export(tmp_path / "second", recovered, NOW, previous=tmp_path / "first")
+    manifest, read = published(tmp_path / "second")
+    assert manifest["mode"] == "normal" and "degraded" not in manifest
+    assert read("weather_report")["text"].tolist() != ["degraded report"]
+    assert read("forecast")["origin_time_utc"].max() == shifted("forecast", 10)["origin_time_utc"].max()
+
+
+def test_older_published_data_does_not_replace_the_feature_store(tmp_path):
+    exporter.export(tmp_path / "first", sample_loaders(), NOW)
+    recovered = {name: (lambda name=name: shifted(name, 6)) for name in exporter.LOADERS}
+    exporter.export(tmp_path / "second", recovered, NOW, previous=tmp_path / "first")
+    _, read = published(tmp_path / "second")
+    assert read("forecast")["origin_time_utc"].max() == shifted("forecast", 6)["origin_time_utc"].max()
+    assert read("observations")["timestamp_utc"].max() == shifted("observations", 6)["timestamp_utc"].max()

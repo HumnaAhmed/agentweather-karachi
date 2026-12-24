@@ -271,19 +271,24 @@ def load_manifest() -> dict:
     return json.loads(_snapshot_text(MANIFEST))
 
 
+def parse_csv(text: str, name: str) -> pd.DataFrame:
+    """One snapshot CSV file as its documented frame."""
+    # Only an empty field is missing, so that "none" stays a word. Numbers are
+    # parsed exactly; text is kept as text.
+    raw = pd.read_csv(
+        io.StringIO(text),
+        dtype={column: str for column in COLUMNS[name] if column not in NUMBER_COLUMNS},
+        keep_default_na=False, na_values=[""], float_precision="round_trip",
+    )
+    for column in BOOLEAN_COLUMNS:
+        if column in raw:
+            raw[column] = raw[column].map({"True": True, "False": False})
+    return conform(raw, name, SNAPSHOT)
+
+
 def _from_snapshot(name: str) -> pd.DataFrame:
     try:
-        # Only an empty field is missing, so that "none" stays a word. Numbers are
-        # parsed exactly; text is kept as text.
-        raw = pd.read_csv(
-            io.StringIO(_snapshot_text(f"{name}.csv")),
-            dtype={column: str for column in COLUMNS[name] if column not in NUMBER_COLUMNS},
-            keep_default_na=False, na_values=[""], float_precision="round_trip",
-        )
-        for column in BOOLEAN_COLUMNS:
-            if column in raw:
-                raw[column] = raw[column].map({"True": True, "False": False})
-        return conform(raw, name, SNAPSHOT)
+        return parse_csv(_snapshot_text(f"{name}.csv"), name)
     except Exception as error:
         result = conform(None, name, SNAPSHOT)
         reason = str(error) if isinstance(error, LookupError) else type(error).__name__

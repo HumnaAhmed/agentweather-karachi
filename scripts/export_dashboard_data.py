@@ -5,6 +5,10 @@ The deployed dashboard reads these files (DASHBOARD_BACKEND=snapshot), so no
 Hopsworks key is needed where it is hosted. See docs/deployment.md.
 
     python scripts/export_dashboard_data.py --out <folder>
+        [--previous <published snapshot>] [--overlay <degraded run results>]
+
+With --previous or --overlay, rows from those folders are merged in so that
+newer data is never replaced by older (docs/degraded_mode.md).
 """
 
 import argparse
@@ -30,6 +34,8 @@ DRIFT_DAYS = 30          # Drift; triggered rows are kept whatever their age
 # Weather report: the newest one. Explanations: the newest set.
 
 MAX_TOTAL_BYTES = 2_000_000
+# Written by agents/degraded.py, which is not imported: it needs the agents group.
+DEGRADED_FILE = "degraded.json"
 
 SECRET_PREFIX = re.compile(r"gsk_|\bBearer\s|\bsk-|\bghp_|github_pat_|\bhf_|\beyJ[\w-]{10,}")
 # API keys are long unbroken runs of letters and digits; names in these tables are not.
@@ -115,6 +121,89 @@ def read_tables(loaders: dict) -> dict[str, pd.DataFrame]:
     return tables
 
 
+# Tables a degraded run produces, with the columns that identify one row.
+MERGE_KEYS = {
+    "observations": ["timestamp_utc"],
+    "forecast": ["metric", "target_time_utc", "origin_time_utc"],
+    "forecast_history": ["metric", "target_time_utc", "origin_time_utc"],
+    "alerts": ["created_at", "metric", "level"],
+    "weather_report": ["created_at"],
+    "agent_calls": ["created_at", "agent", "model", "status", "latency_ms"],
+    "failed_calls": ["created_at", "agent", "model", "error"],
+    "drift_events": ["created_at", "kind", "metric"],
+}
+# Every agents run writes at least one of these, so they date the Feature Store.
+RUN_TABLES = ("weather_report", "drift_events", "alerts", "agent_calls")
+
+
+def read_folder(folder: Path | None) -> dict[str, pd.DataFrame]:
+    """The mergeable tables found in a snapshot folder; none when there is no folder."""
+    found = {}
+    for name in MERGE_KEYS:
+        path = folder / f"{name}.csv" if folder else None
+        if path and path.exists():
+            found[name] = data.parse_csv(path.read_text(encoding="utf-8"), name)
+    return found
+
+
+def read_info(folder: Path | None, filename: str) -> dict:
+    path = folder / filename if folder else None
+    return json.loads(path.read_text(encoding="utf-8")) if path and path.exists() else {}
+
+
+def newest_degraded(previous: Path | None, overlay: Path | None) -> dict | None:
+    """generated_at and reasons of the newest degraded run known, if any."""
+    found = [read_info(previous, data.MANIFEST).get("degraded"), read_info(overlay, DEGRADED_FILE)]
+    found = [info for info in found if info]
+    return max(found, key=lambda info: pd.Timestamp(info["generated_at"]), default=None)
+
+
+def still_degraded(tables: dict, degraded: dict | None) -> bool:
+    """True until the Feature Store holds an agents run newer than the degraded one."""
+    if degraded is None:
+        return False
+    stored = [tables[name]["created_at"].max() for name in RUN_TABLES
+              if name in tables and not tables[name].empty]
+    return not stored or pd.Timestamp(degraded["generated_at"]) > max(stored)
+
+
+def merge(name: str, frames: list[pd.DataFrame]) -> pd.DataFrame:
+    """The rows of every frame; for the same row the later frame wins."""
+    filled = [frame for frame in frames if not frame.empty]
+    if not filled:
+        return frames[0]
+    rows = pd.concat(filled, ignore_index=True)
+    rows = rows.drop_duplicates(MERGE_KEYS[name], keep="last").reset_index(drop=True)
+    if name == "observations":
+        rows = rows.sort_values("timestamp_utc")
+        cutoff = rows["timestamp_utc"].max() - pd.Timedelta(hours=OBSERVATION_HOURS)
+        return rows.loc[rows["timestamp_utc"] > cutoff].reset_index(drop=True)
+    if name == "forecast":
+        return data.latest_forecast(rows)
+    if name == "forecast_history":
+        return trim(name, rows)
+    rows = rows.sort_values("created_at", ascending=False, kind="stable").reset_index(drop=True)
+    return rows.head(1) if name == "weather_report" else trim(name, rows)
+
+
+def lay_over(tables: dict, previous: Path | None, overlay: Path | None) -> dict | None:
+    """Merge the published and degraded rows into ``tables``. Returns the degraded info."""
+    degraded = newest_degraded(previous, overlay)
+    active = still_degraded(tables, degraded)
+    published, run = read_folder(previous), read_folder(overlay)
+    for name in MERGE_KEYS:
+        if name not in tables:
+            continue
+        older = [published.get(name), run.get(name)]
+        older = [frame for frame in older if frame is not None]
+        if not older:
+            continue
+        # While degraded the Feature Store is the oldest source, afterwards the newest.
+        ordered = [tables[name], *older] if active else [*older, tables[name]]
+        tables[name] = merge(name, ordered)
+    return degraded if active else None
+
+
 def find_secrets(tables: dict[str, pd.DataFrame]) -> list[str]:
     """The "file.column" of every text column holding something like a secret."""
     found = []
@@ -143,9 +232,11 @@ def source_commit() -> str | None:
         return None
 
 
-def export(target: Path, loaders: dict = LOADERS, now: pd.Timestamp | None = None) -> dict:
+def export(target: Path, loaders: dict = LOADERS, now: pd.Timestamp | None = None,
+           previous: Path | None = None, overlay: Path | None = None) -> dict:
     """Read, check, then write. Nothing is written when a check fails."""
     tables = read_tables(loaders)
+    degraded = lay_over(tables, previous, overlay)
     secrets = find_secrets(tables)
     if secrets:
         # The column only: printing the value would leak it into the log.
@@ -161,6 +252,8 @@ def export(target: Path, loaders: dict = LOADERS, now: pd.Timestamp | None = Non
     manifest = {
         "exported_at": now.isoformat(timespec="seconds"),
         "source_commit": source_commit(),
+        "mode": "degraded" if degraded else "normal",
+        **({"degraded": degraded} if degraded else {}),
         "rows": {name: len(frame) for name, frame in tables.items()},
         "bytes": {name: len(content) for name, content in files.items()},
     }
@@ -174,14 +267,17 @@ def export(target: Path, loaders: dict = LOADERS, now: pd.Timestamp | None = Non
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, required=True, help="folder to write into")
-    target = parser.parse_args().out
+    parser.add_argument("--previous", type=Path, help="the snapshot published now")
+    parser.add_argument("--overlay", type=Path, help="results of a degraded agents run")
+    arguments = parser.parse_args()
     try:
-        manifest = export(target)
+        manifest = export(arguments.out, previous=arguments.previous, overlay=arguments.overlay)
     except ExportRefused as error:
         print(f"Export refused: {error}")
         return 1
     for name, size in manifest["bytes"].items():
         print(f"{name:24} {manifest['rows'][name.removesuffix('.csv')]:>6} rows {size:>8} bytes")
+    print(f"mode {manifest['mode']}")
     print(f"total {sum(manifest['bytes'].values())} bytes (limit {MAX_TOTAL_BYTES})")
     return 0
 
