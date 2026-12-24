@@ -65,6 +65,14 @@ def test_failed_writes_are_named_with_their_rows_in_the_summary():
     assert "WRITES FAILED" not in ok
 
 
+def test_the_summary_lists_triggered_drift():
+    deps, final = whole_run()
+    final["drift"] = [{"metric": "aqi", "kind": "data_psi", "statistic_name": "psi", "statistic": 9.5,
+                       "threshold": 9.022, "triggered": True}]
+    text = run_agents.summary_text(final, {}, {}, 1.0, False)
+    assert "Drift triggered: aqi (data_psi) psi 9.500 over 9.022" in text
+
+
 class FakeLive:
     """What scripts.run_agents.main needs from the live module, with a chosen write result."""
 

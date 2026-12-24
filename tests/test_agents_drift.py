@@ -155,3 +155,16 @@ def test_chosen_thresholds_and_the_switch(monkeypatch):
     assert set(config.PSI_LIMITS) == set(config.KS_LIMITS) and len(config.PSI_LIMITS) == 11
     assert set(config.ERROR_RATIO_LIMITS) == set(TARGET_COLUMNS)
     assert source.count("Chosen by Humna") == 3 and "provisional" not in source.lower().replace("provisional: one day", "")
+
+
+def test_triggered_rows_print_a_github_warning_and_do_not_fail_the_run(capsys):
+    out, deps = run(history(0.0), ledger(0.5, errors={"aqi": 30.0}))
+    lines = [line for line in capsys.readouterr().out.splitlines() if line.startswith("::warning")]
+    assert len(lines) == 1
+    assert "aqi model_error_ratio error_ratio" in lines[0] and "is over its threshold" in lines[0]
+    assert out["train_needed"] is True and "problems" in out and out["problems"] == []
+
+
+def test_no_warning_line_when_nothing_is_triggered(capsys):
+    run(history(0.0), ledger(0.5))
+    assert "::warning" not in capsys.readouterr().out

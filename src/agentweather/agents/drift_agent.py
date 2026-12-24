@@ -107,6 +107,17 @@ def decide(rows: list[dict], deps: Deps, now_epoch: int) -> bool:
     return True
 
 
+def announce(rows: list[dict]) -> None:
+    """A GitHub Actions warning for each triggered row, so the team sees it in the run.
+
+    It only prints; drift never fails the run.
+    """
+    for row in rows:
+        if row["triggered"]:
+            print(f"::warning title=Drift::{row['metric']} {row['kind']} {row['statistic_name']} "
+                  f"{row['statistic']:.3f} is over its threshold {row['threshold']:g}")
+
+
 def run(state: RunState, deps: Deps) -> dict:
     now_epoch = int(deps.now().timestamp())
     rows, problems = [], []
@@ -119,5 +130,6 @@ def run(state: RunState, deps: Deps) -> dict:
         ledger = deps.read_ledger(now_epoch - LEDGER_LOOKBACK_DAYS * 86400)
     rows += model_rows(ledger, deps, now_epoch)
     needed = decide(rows, deps, now_epoch)
+    announce(rows)
     deps.log.add("drift_log", rows)
     return {"drift": rows, "train_needed": needed, "problems": problems}

@@ -65,6 +65,9 @@ def summary_text(final: dict, log_counts: dict, writes: dict, seconds: float, dr
             f"- WRITES FAILED for: {', '.join(f'{name} ({rows} rows)' for name, rows in failed.items())}. "
             f"{kept} row(s) were kept in logs/ on this machine; on a GitHub runner they are lost "
             "unless the workflow uploads the folder.")
+    drift = triggered_drift(final)
+    if drift:
+        lines.append("- Drift triggered: " + "; ".join(drift) + ".")
     lines.append(f"- Problems: {'; '.join(final.get('problems', [])) or 'none'}.")
     return "\n".join(lines) + "\n"
 
@@ -72,6 +75,13 @@ def summary_text(final: dict, log_counts: dict, writes: dict, seconds: float, dr
 def failed_writes(writes: dict) -> dict:
     """Tables whose write failed, with the number of rows kept in logs/."""
     return {name: rows for name, (rows, written, _) in writes.items() if not written}
+
+
+def triggered_drift(final: dict) -> list[str]:
+    """One short text per triggered drift row: metric, type and score."""
+    return [f"{row['metric']} ({row['kind']}) {row['statistic_name']} {row['statistic']:.3f} "
+            f"over {row['threshold']:g}"
+            for row in final.get("drift") or [] if row["triggered"]]
 
 
 def github_outputs(summary: str, train_needed: bool) -> None:
