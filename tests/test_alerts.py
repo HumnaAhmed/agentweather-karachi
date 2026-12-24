@@ -95,3 +95,20 @@ def test_the_record_gives_peak_hours_and_reason():
 
 def test_missing_values_are_ignored():
     assert alerts.evaluate(forecast(aqi=float("nan"), wind_speed=3)) == []
+
+
+@pytest.mark.parametrize("key, rule", [
+    (f"{rule.metric}_cold" if rule.below else rule.metric, rule) for rule in alerts.RULES
+])
+@pytest.mark.parametrize("step, level", list(enumerate(alerts.LEVELS)))
+def test_template_has_all_three_audiences_for_every_rule_and_level(key, rule, step, level):
+    series = {rule.metric: rule.limits[step]}
+    if rule.metric == "precip_mm":
+        series["precip_prob"] = 90
+    (alert,) = alerts.evaluate(forecast(**series))
+    assert alert["level"] == level
+    lines = alert["message_text"].split("\n")
+    assert [line.split(":")[0] for line in lines] == list(alerts.AUDIENCES)
+    public, sensitive, workers = alerts.ADVICE[key][level]
+    assert alert["reason"] in lines[0] and lines[0].endswith(public)
+    assert lines[1].endswith(sensitive) and lines[2].endswith(workers)

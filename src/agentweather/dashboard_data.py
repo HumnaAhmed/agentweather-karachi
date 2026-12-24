@@ -73,7 +73,7 @@ COLUMNS = {
         "origin_time_utc",
     ],
     "observations": ["timestamp_utc", *TARGET_COLUMNS],
-    "alerts": ["created_at", "level", "metric", "hours", "reason"],
+    "alerts": ["created_at", "level", "metric", "hours", "reason", "message_text"],
     "weather_report": [
         "text", "created_at", "provider", "model", "fallback_level", "forecast_origin_time",
     ],
@@ -104,6 +104,9 @@ COLUMNS = {
         "baseline_rmse", "baseline_mae", "baseline_r2",
     ],
 }
+
+# Snapshots exported before this column was added do not have it; not a fault.
+OPTIONAL_COLUMNS = ("message_text",)
 
 # Feature group and version per frame. The model table comes from the Model
 # Registry. alert_log and weather_report_log are assumed names.
@@ -181,7 +184,8 @@ def conform(raw: pd.DataFrame | None, name: str, source: str) -> pd.DataFrame:
             result[column] = raw[found[0]]
         else:
             result[column] = pd.Series(index=raw.index, dtype="object")
-            missing.append(column)
+            if column not in OPTIONAL_COLUMNS:
+                missing.append(column)
         if column in TIME_COLUMNS:
             result[column] = _utc(result[column])
         elif column in NUMBER_COLUMNS:
@@ -477,6 +481,14 @@ def sample_frame(name: str, now: pd.Timestamp | None = None) -> pd.DataFrame:
                 "metric": ["aqi", "uv_index"],
                 "hours": ["SAMPLE 18:00 to 22:00", "SAMPLE 11:00 to 14:00"],
                 "reason": ["SAMPLE: AQI above 150", "SAMPLE: UV index 8 or more"],
+                "message_text": [
+                    "Public: SAMPLE: limit hard exertion outdoors.\n"
+                    "Sensitive groups: SAMPLE: reduce time outdoors.\n"
+                    "Outdoor workers: SAMPLE: take more breaks.",
+                    "Public: SAMPLE: use shade around midday.\n"
+                    "Sensitive groups: SAMPLE: avoid the midday sun.\n"
+                    "Outdoor workers: SAMPLE: cover up and rest in the shade.",
+                ],
             }
         )
     if name == "weather_report":

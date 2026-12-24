@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+import pytest
 
 from agentweather import logstore
 from agentweather.agents import alert_agent, report_agent
@@ -38,18 +39,28 @@ def test_no_alerts_means_no_llm_call_and_no_rows():
     assert out == {"alerts": []} and deps.log.rows["alert_log"] == []
 
 
+def answer(public="Air will be unhealthy, AQI up to 180.", sensitive="Stay indoors.",
+           workers="Take more breaks.", number=1) -> str:
+    return (f"{number}. Public: {public}\n{number}. Sensitive groups: {sensitive}\n"
+            f"{number}. Outdoor workers: {workers}")
+
+
 def test_alerts_are_worded_by_one_call_and_keep_the_rule_reason():
     calls = []
 
     def generate(prompt, agent, purpose, fallback):
         calls.append(prompt)
-        return Generation("1. Air will be unhealthy this evening, AQI up to 180.", "groq", "a", 0)
+        return Generation(answer(), "groq", "a", 0)
 
     deps = make_deps(generate=generate)
     out = alert_agent.run({"forecast": forecast(**SMOG)}, deps)
     assert len(calls) == 1 and len(out["alerts"]) == 1
     (row,) = deps.log.rows["alert_log"]
-    assert row["message_text"].startswith("Air will be unhealthy")
+    assert row["message_text"] == (
+        "Public: Air will be unhealthy, AQI up to 180.\n"
+        "Sensitive groups: Stay indoors.\n"
+        "Outdoor workers: Take more breaks."
+    )
     assert row["reason"].startswith("US AQI reaches 180")
     logstore.to_frame("alert_log", [row])
 
@@ -58,7 +69,22 @@ def test_all_providers_failing_stores_the_template_text():
     deps = make_deps(generate=failing_generate)
     alert_agent.run({"forecast": forecast(**SMOG)}, deps)
     (row,) = deps.log.rows["alert_log"]
-    assert row["message_text"].startswith("Warning: US AQI reaches 180") or row["message_text"].startswith("Info")
+    assert row["message_text"].startswith("Public: Warning: US AQI reaches 180")
+
+
+@pytest.mark.parametrize("text", [
+    answer().rsplit("\n", 1)[0],                      # no outdoor workers line
+    answer().replace("Sensitive groups", "Others"),   # wrong label
+    answer(sensitive="Stay in for 3 hours."),         # number not in the facts
+    answer(workers="Take more breaks and"),           # cut off
+])
+def test_an_unusable_answer_stores_the_template(text):
+    deps = make_deps(generate=fixed(text))
+    alert_agent.run({"forecast": forecast(**SMOG)}, deps)
+    (row,) = deps.log.rows["alert_log"]
+    assert row["message_text"].startswith("Public: Warning: US AQI reaches 180")
+    assert "Sensitive groups: " in row["message_text"]
+    assert deps.log.rows["agent_failure_log"][0]["error"] == "WordingMismatch"
 
 
 def test_wrong_number_of_lines_falls_back_and_logs_a_failure():

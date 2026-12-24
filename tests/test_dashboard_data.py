@@ -465,3 +465,10 @@ def test_drift_helpers():
 def test_weather_report_has_model_and_forecast_origin():
     frame = data.load_weather_report(backend=data.SAMPLE)
     assert frame["forecast_origin_time"].notna().all() and frame["model"].notna().all()
+
+
+def test_alerts_without_message_text_are_not_reported_as_missing():
+    old = pd.DataFrame({"created_at": [1_800_000_000], "level": ["info"], "metric": ["aqi"],
+                        "hours": ["Sun 06:00"], "reason": ["US AQI reaches 120."]})
+    frame = data.conform(old, "alerts", data.SNAPSHOT)
+    assert "missing" not in frame.attrs and frame["message_text"].isna().all()

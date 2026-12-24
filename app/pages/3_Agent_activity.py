@@ -31,7 +31,14 @@ if alerts.empty:
 elif current.empty:
     st.info("No alerts in the last 24 hours.")
 else:
-    common.show_table(current[["level", "metric", "hours", "reason", "created_at"]])
+    for alert in current.itertuples():
+        with st.container(border=True):
+            st.markdown(f"**{alert.level.capitalize()}: {common.LABELS.get(alert.metric, alert.metric)}**")
+            st.caption(f"{alert.hours}. Recorded {common.local_text(alert.created_at)}.")
+            # Older alerts have one line, or none in an old snapshot.
+            message = alert.message_text if isinstance(alert.message_text, str) else alert.reason
+            for line in message.splitlines():
+                st.text(line)
 
 st.subheader("Latest agent calls")
 if calls.empty:

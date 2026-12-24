@@ -50,6 +50,122 @@ RULES = (
 )
 
 
+# The labels of the three lines in message_text, in this order.
+AUDIENCES = ("Public", "Sensitive groups", "Outdoor workers")
+
+# Advice used when no model words the alert: one sentence per audience, in the
+# order above. General care only, not medical advice. Cold has its own key
+# because it shares the temperature metric with heat.
+ADVICE = {
+    "aqi": {
+        "info": (
+            "Most people can carry on as usual.",
+            "Consider reducing long or hard exertion outdoors.",
+            "Take breaks away from traffic and dust when you can.",
+        ),
+        "warning": (
+            "Limit long or hard exertion outdoors.",
+            "Reduce time and exertion outdoors.",
+            "Take more breaks and do the heaviest work when the air is better.",
+        ),
+        "severe": (
+            "Avoid hard exertion outdoors.",
+            "Stay indoors if you can.",
+            "Cut heavy work to the minimum and take frequent breaks indoors.",
+        ),
+    },
+    "uv_index": {
+        "info": (
+            "Use shade, cover up and use sunscreen around midday.",
+            "Take extra care to stay out of the midday sun.",
+            "Cover your head, arms and neck, and rest in the shade.",
+        ),
+        "warning": (
+            "Limit time in direct sun around midday.",
+            "Avoid direct sun around midday.",
+            "Work in the shade around midday where possible and keep covered.",
+        ),
+        "severe": (
+            "Avoid direct sun around midday.",
+            "Stay out of direct sun.",
+            "Move work out of direct sun around midday.",
+        ),
+    },
+    "temperature_c": {
+        "info": (
+            "Drink water often and use shade.",
+            "Stay in cool places and drink water often.",
+            "Drink water often and take breaks in the shade.",
+        ),
+        "warning": (
+            "Limit activity in the hottest hours and drink water often.",
+            "Stay indoors in a cool place during the hottest hours.",
+            "Take frequent shade breaks and drink water before you feel thirsty.",
+        ),
+        "severe": (
+            "Avoid activity outdoors in the hottest hours.",
+            "Stay in a cool place and have someone check on you.",
+            "Stop heavy work in the hottest hours and watch each other for heat stress.",
+        ),
+    },
+    "temperature_c_cold": {
+        "info": (
+            "Wear an extra layer.",
+            "Keep warm and add layers.",
+            "Wear layers, especially early in the morning and at night.",
+        ),
+        "warning": (
+            "Dress warmly.",
+            "Stay warm indoors when you can.",
+            "Wear warm layers and take warm breaks.",
+        ),
+        "severe": (
+            "Dress warmly and limit time in the cold.",
+            "Stay indoors and keep warm.",
+            "Limit time in the cold and take frequent warm breaks.",
+        ),
+    },
+    "precip_mm": {
+        "info": (
+            "Carry rain cover and take care on wet roads.",
+            "Plan trips so you can avoid getting soaked.",
+            "Take care on wet and slippery surfaces.",
+        ),
+        "warning": (
+            "Avoid flooded streets and delay trips if you can.",
+            "Stay indoors if you can.",
+            "Pause work in flooded places and keep away from electrical equipment.",
+        ),
+        "severe": (
+            "Stay indoors and keep out of flood water.",
+            "Stay indoors and arrange help early if you may need it.",
+            "Stop outdoor work and move to a safe, dry place.",
+        ),
+    },
+    "wind_speed": {
+        "info": (
+            "Secure loose items.",
+            "Take care outdoors where dust or loose items may blow.",
+            "Secure tools and materials.",
+        ),
+        "warning": (
+            "Secure loose items and keep clear of weak structures.",
+            "Limit time outdoors.",
+            "Take care at height and secure equipment.",
+        ),
+        "severe": (
+            "Stay indoors and away from trees and signboards.",
+            "Stay indoors.",
+            "Stop work at height and stay clear of loose structures.",
+        ),
+    },
+}
+
+
+def audience_text(lines) -> str:
+    return "\n".join(f"{label}: {line}" for label, line in zip(AUDIENCES, lines))
+
+
 def _hours_text(first: pd.Timestamp, last: pd.Timestamp) -> str:
     first, last = first.tz_convert(TIMEZONE), last.tz_convert(TIMEZONE)
     if first == last:
@@ -83,6 +199,9 @@ def _record(rule: Rule, values: pd.Series, created_at: int) -> dict | None:
         reason += f", with a rain probability of {RAIN_MIN_PROBABILITY:g}% or more"
     reason += "."
     text = _hours_text(first, last)
+    key = f"{rule.metric}_cold" if rule.below else rule.metric
+    public, sensitive, workers = ADVICE[key][LEVELS[level]]
+    summary = f"{LEVELS[level].capitalize()}: {reason} Hours (Karachi time): {text}."
     return {
         "event_id": new_event_id(),
         "created_at": created_at,
@@ -94,7 +213,7 @@ def _record(rule: Rule, values: pd.Series, created_at: int) -> dict | None:
         "peak_value": float(peak),
         "threshold": float(limit),
         "reason": reason,
-        "message_text": f"{LEVELS[level].capitalize()}: {reason} Hours (Karachi time): {text}.",
+        "message_text": audience_text((f"{summary} {public}", sensitive, workers)),
     }
 
 

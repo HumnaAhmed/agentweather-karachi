@@ -3,6 +3,7 @@
 import re
 
 from agentweather import alerts as rules
+from agentweather.agents.report_agent import unsupported_number
 from agentweather.agents.state import Deps, RunState
 from agentweather.llm.client import TEMPLATE_LEVEL
 
@@ -15,24 +16,38 @@ def wording_prompt(alerts: list[dict]) -> str:
         f"{number}. level {a['level']}; {a['reason']} Hours (Karachi time): {a['hours']}."
         for number, a in enumerate(alerts, start=1)
     ]
+    wanted = "\n".join(f"<number>. {label}: <one sentence>" for label in rules.AUDIENCES)
     return (
-        "You write weather and air-quality alerts for people in Karachi. Rewrite each alert "
-        "below as one short, plain sentence for the public. Use only the facts and numbers "
-        f"given; add nothing. Answer with exactly {len(alerts)} lines, each starting with its "
-        "number and a full stop, and nothing else.\n\n" + "\n".join(lines)
+        "You write weather and air-quality alerts for people in Karachi. For each alert "
+        "below write three short, plain sentences: one for the general public, one for "
+        "sensitive groups (children, older people, people with heart or lung conditions) "
+        "and one for outdoor workers. Use only the facts and numbers given; add no other "
+        "numbers and no medical claims. Answer with exactly these three lines per alert, "
+        "starting with the alert's number, and nothing else:\n"
+        f"{wanted}\n\n" + "\n".join(lines)
     )
 
 
-def parse_lines(text: str, count: int) -> list[str] | None:
-    """The numbered lines of an answer, or None unless there is exactly one per alert."""
+def parse_lines(text: str, alerts: list[dict]) -> list[str] | None:
+    """One three-line message per alert, or None if the answer cannot be used.
+
+    Every alert needs all three labels, each with a finished sentence, and no
+    number that is not in that alert's own facts.
+    """
+    labels = "|".join(rules.AUDIENCES)
     found = {}
     for line in text.splitlines():
-        match = re.match(r"\s*(\d+)[.)]\s*(.+\S)", line)
+        match = re.match(rf"\s*(\d+)[.)]\s*({labels}):\s*(.*[.!?])\s*$", line)
         if match:
-            found[int(match.group(1))] = match.group(2).strip()
-    if sorted(found) != list(range(1, count + 1)):
-        return None
-    return [found[number] for number in range(1, count + 1)]
+            found[int(match.group(1)), match.group(2)] = match.group(3)
+    messages = []
+    for number, alert in enumerate(alerts, start=1):
+        sentences = [found.get((number, label)) for label in rules.AUDIENCES]
+        facts = f"{alert['reason']} {alert['hours']}"
+        if None in sentences or unsupported_number(" ".join(sentences), facts):
+            return None
+        messages.append(rules.audience_text(sentences))
+    return messages
 
 
 def run(state: RunState, deps: Deps) -> dict:
@@ -48,7 +63,7 @@ def run(state: RunState, deps: Deps) -> dict:
     generation = deps.generate(wording_prompt(alerts), AGENT, "alert_wording", fallback)
     texts = templates
     if generation.fallback_level < TEMPLATE_LEVEL:
-        parsed = parse_lines(generation.text, len(alerts))
+        parsed = parse_lines(generation.text, alerts)
         if parsed is None:
             deps.log.add_failure(AGENT, "alert_wording", "WordingMismatch",
                                  generation.fallback_level, generation.provider, generation.model,

@@ -22,6 +22,30 @@ last hour at or above that level's limit, and may include quieter hours between.
 Wind speed is in metres per second (`wind_speed_unit=ms` in
 `sources/open_meteo.py`). AQI and UV values are rounded to a whole number first.
 
+## Who an alert speaks to
+
+Rules decide the hazard; a model only words it. `message_text` holds three lines:
+
+```
+Public: ...
+Sensitive groups: ...
+Outdoor workers: ...
+```
+
+- With a model: one call words all alerts of a run. The answer is rejected, and
+  the template used for every alert, if a label is missing, a line does not end
+  as a sentence, or a number appears that is not in that alert's reason and hours.
+  A rejection writes `WordingMismatch` to `agent_failure_log`. The checks do not
+  judge whether the advice itself is sound.
+- Without a model: the public line holds the level, reason and hours, then fixed
+  advice; the other two lines are fixed advice. The sentences are in `ADVICE` in
+  `src/agentweather/alerts.py`, one set per rule and level. They are general care
+  written for this project, **proposed, to be confirmed by Humna**, not medical
+  advice from a health authority.
+- Alerts recorded before this change have one line.
+- The model call is limited to 1024 tokens, reasoning included, so a run with
+  many alerts may be cut off and fall back to the template. Not measured.
+
 ## Sources
 
 - AQI bands: [AirNow, AQI basics](https://www.airnow.gov/aqi/aqi-basics/), read
