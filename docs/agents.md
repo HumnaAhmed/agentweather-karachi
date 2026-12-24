@@ -125,6 +125,8 @@ Log rows are buffered in memory and written once per table at the end of the run
 materialization job. A failed write does not stop the other writes: the rows are
 kept in `logs/<table>_unsent.csv`, the summary names the tables that failed and how
 many rows were kept, and the run ends with a non-zero exit code (a dry run never does).
+The workflow also uploads the `logs/` folder as the artifact `unsent-logs` (kept 7 days,
+also after a failed run), so the unsent rows survive the end of the runner.
 A normal run makes up to 6 writes (`forecast_ledger`,
 `agent_call_log`, `agent_failure_log`, `drift_log`, `alert_log`,
 `weather_report_log`), one after another.
