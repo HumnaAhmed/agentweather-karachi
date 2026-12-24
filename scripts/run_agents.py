@@ -58,8 +58,20 @@ def summary_text(final: dict, log_counts: dict, writes: dict, seconds: float, dr
     ]
     for name, (rows, written, took) in writes.items():
         lines.append(f"- Write {name}: {rows} row(s), {'ok' if written else 'FAILED (kept in logs/)'}, {took:.0f} s.")
+    failed = failed_writes(writes)
+    if failed:
+        kept = sum(failed.values())
+        lines.append(
+            f"- WRITES FAILED for: {', '.join(f'{name} ({rows} rows)' for name, rows in failed.items())}. "
+            f"{kept} row(s) were kept in logs/ on this machine; on a GitHub runner they are lost "
+            "unless the workflow uploads the folder.")
     lines.append(f"- Problems: {'; '.join(final.get('problems', [])) or 'none'}.")
     return "\n".join(lines) + "\n"
+
+
+def failed_writes(writes: dict) -> dict:
+    """Tables whose write failed, with the number of rows kept in logs/."""
+    return {name: rows for name, (rows, written, _) in writes.items() if not written}
 
 
 def github_outputs(summary: str, train_needed: bool) -> None:
@@ -102,8 +114,13 @@ def main() -> int:
     summary = summary_text(final, counts, writes, time.perf_counter() - started, arguments.dry_run)
     print("\n" + summary)
     github_outputs(summary, bool(final.get("train_needed")))
+    failed = failed_writes(writes)
+    if failed:
+        print(f"::error::Feature Store writes failed for {', '.join(failed)}; "
+              f"{sum(failed.values())} row(s) kept in logs/")
     # No forecast means ingestion is behind or a model failed: show the run as failed.
-    return 0 if "forecast" in final else 1
+    # So does a failed write, which a dry run never makes.
+    return 0 if "forecast" in final and not failed else 1
 
 
 if __name__ == "__main__":
