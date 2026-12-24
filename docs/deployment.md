@@ -116,6 +116,10 @@ Against:
   changed exporter or workflow therefore has effect only once it is on `main`.
 - It pushes one new commit with no parent over `dashboard-data`, so the history
   does not grow. A push made with `GITHUB_TOKEN` starts no other workflow.
+- It reads the published snapshot first, and after an agents run it also
+  downloads that run's artifact (`actions: read`), so that results of a degraded
+  run are published and newer data is never replaced by older. See
+  [degraded_mode.md](degraded_mode.md).
 - GitHub does not say whether `workflow_run` follows a training run that the
   Agents workflow started with `GITHUB_TOKEN`. If it does not, the next ingestion
   run publishes the new models.

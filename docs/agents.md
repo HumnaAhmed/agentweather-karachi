@@ -28,6 +28,13 @@ A node never raises into the graph: the exception class is caught, added to the
 run's problems, and one `agent_failure_log` row is written (status `failed`,
 purpose `node_error`). Only the class name is kept, never the message.
 
+## Degraded mode
+
+When the stored features are over 6 hours old, or `FEATURE_STORE_WRITES=off`,
+the run is degraded: the freshness rule above then applies to Open-Meteo, failed
+writes do not fail the run, and model drift is skipped. See
+[degraded_mode.md](degraded_mode.md).
+
 ## Report check
 
 The prompt tells the model not to greet, not to name a time of day, to state only
