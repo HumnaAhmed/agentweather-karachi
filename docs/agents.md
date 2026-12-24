@@ -96,6 +96,8 @@ triggered when over their limit) but never set `train_needed`
   Model Registry metric of the newest version (the same number as the model card;
   the card is the fallback). At least 24 distinct target hours with actuals are
   needed (provisional); otherwise the row says "not enough data" and has no number.
+- A triggered row prints a `::warning::` line naming the metric, drift type and
+  score, and the job summary lists it. Drift never fails the run.
 - One row per (kind, feature or target): kinds `data_psi`, `data_ks`,
   `model_error_ratio`; 30 rows per run.
 - `DRIFT_TRAIN_ENABLED = False` by default: drift is computed and logged, and a
@@ -120,15 +122,21 @@ hours may already be in the past.
 
 Log rows are buffered in memory and written once per table at the end of the run
 (also when the graph crashes), skipping empty tables. Each write waits for a
-materialization job. A failed write never fails the run: the rows are kept in
-`logs/<table>_unsent.csv`. A normal run makes up to 6 writes (`forecast_ledger`,
+materialization job. A failed write does not stop the other writes: the rows are
+kept in `logs/<table>_unsent.csv`, the summary names the tables that failed and how
+many rows were kept, and the run ends with a non-zero exit code (a dry run never does).
+A normal run makes up to 6 writes (`forecast_ledger`,
 `agent_call_log`, `agent_failure_log`, `drift_log`, `alert_log`,
 `weather_report_log`), one after another.
 
 Measured, 22 December 2026, local: 6 writes of 106 to 124 s each, whole run 812 s;
 a `--dry-run` took 145 s. The workflow (`.github/workflows/agents.yml`, pushed in
-commit 95e4548, not yet started) runs every 3 hours at minute 7 (ingestion is at 17 and 47, training at 23 past 02 and
-14) with a 45 minute limit: about 145 s of work, 6 x about 2 min of writes, up to
+commit 95e4548) is in use. Its schedule is `7 */3 * * *` (every 3 hours at minute 7),
+and it can also be started by hand. Reason: to be written by Humna.
+It runs independently of ingestion: no workflow triggers it or waits for another,
+so it works on whatever data ingestion (minutes 17 and 47) and training (23 past 02
+and 14) have stored by then. Extra training on drift is currently switched off
+(`DRIFT_TRAIN_ENABLED = False`). The job has a 45 minute limit: about 145 s of work, 6 x about 2 min of writes, up to
 10 min of install (not measured) is about 24 min. A manual run with `dry_run`
 passes `--dry-run --with-llm`: nothing is written, the Groq secret is tested. The
 job `train_on_drift` runs only when the agents job outputs `train_needed=true`

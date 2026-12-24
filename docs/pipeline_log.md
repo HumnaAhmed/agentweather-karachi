@@ -655,7 +655,7 @@
 - `src/agentweather/agents/`: LangGraph graph forecast, alert, report, drift; `scripts/run_agents.py`; optional dependency group `agents` (langgraph 1.3.5).
 - Ledger update check: an upsert of the test row with the same `created_at` and a later `updated_at` took effect (actual_value 0.0 to 42.0), so the ledger is updated in place.
 - First real local run: 6 log writes of 106 to 124 s each, 812 s in all. Groq returned HTTP 401 on every attempt, so alerts and the report used their templates.
-- `.github/workflows/agents.yml` is a draft; it has not been committed or run. Drift-triggered training is off (`DRIFT_TRAIN_ENABLED = False`).
+- `.github/workflows/agents.yml` was pushed in commit `95e4548` and runs on a schedule (`7 */3 * * *`) and by hand. Drift-triggered training is off (`DRIFT_TRAIN_ENABLED = False`).
 
 ## Explanations: SHAP and LIME (22 December 2026)
 

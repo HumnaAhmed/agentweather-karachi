@@ -1,8 +1,11 @@
 # Drift thresholds
 
-No threshold is set in the code. **The thresholds are to be chosen and justified
-by Humna.** The functions are in `agentweather/drift.py`; the numbers below come
-from `python scripts/drift_explore.py`.
+The thresholds in use are set in `src/agentweather/agents/drift_config.py`. They
+were chosen by Humna on 23 December 2026 from
+`docs/drift_thresholds_agent_windows.md` (the agent's own windows), not from the
+week-by-week numbers below. Humna's written justification is to be added. The
+functions are in `agentweather/drift.py`; the numbers below come from
+`python scripts/drift_explore.py`.
 
 ## The three measures
 
