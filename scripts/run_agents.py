@@ -3,6 +3,8 @@
 --dry-run writes nothing to the Feature Store and prints what it would write.
 LLM calls are made in a normal run; in a dry run only with --with-llm.
 --no-llm never calls a model: alerts and the report use their templates.
+A degraded run (old stored features, or FEATURE_STORE_WRITES=off) is described
+in docs/degraded_mode.md.
 """
 
 import argparse
@@ -14,7 +16,8 @@ import uuid
 
 import pandas as pd
 
-from agentweather.agents import live
+from agentweather import logstore
+from agentweather.agents import degraded, live
 from agentweather.agents.graph import build_graph
 from agentweather.agents.logbuffer import LogBuffer
 from agentweather.forecast import wide_table
@@ -39,12 +42,14 @@ def dry_run_text(log: LogBuffer) -> str:
     return "\n".join(lines)
 
 
-def summary_text(final: dict, log_counts: dict, writes: dict, seconds: float, dry_run: bool) -> str:
+def summary_text(final: dict, log_counts: dict, writes: dict, seconds: float, dry_run: bool,
+                 source: degraded.Source | None = None) -> str:
     report = final.get("report") or {}
     lines = [
         "## Agents run" + (" (dry run, nothing written)" if dry_run else ""),
         "",
         f"- Run {final['run_id']}, {seconds:.0f} s.",
+        *([f"- DEGRADED MODE: {'; '.join(source.reasons)}."] if source and source.degraded else []),
         f"- Forecast: {'made' if 'forecast' in final else 'NOT made'}"
         + (f", origin {pd.Timestamp(final['forecast']['origin_time_utc'].max()):%Y-%m-%d %H:%M} UTC."
            if "forecast" in final else "."),
@@ -56,10 +61,15 @@ def summary_text(final: dict, log_counts: dict, writes: dict, seconds: float, dr
         f"train_needed {str(bool(final.get('train_needed'))).lower()}.",
         f"- Rows by table: {log_counts or 'none'}.",
     ]
+    off = bool(source and source.writes_off)
     for name, (rows, written, took) in writes.items():
-        lines.append(f"- Write {name}: {rows} row(s), {'ok' if written else 'FAILED (kept in logs/)'}, {took:.0f} s.")
+        missed = "not attempted (kept in logs/)" if off else "FAILED (kept in logs/)"
+        lines.append(f"- Write {name}: {rows} row(s), {'ok' if written else missed}, {took:.0f} s.")
     failed = failed_writes(writes)
-    if failed:
+    if failed and off:
+        lines.append(f"- {sum(failed.values())} row(s) not written because "
+                     f"{degraded.WRITES_VARIABLE}=off; kept in logs/.")
+    elif failed:
         kept = sum(failed.values())
         lines.append(
             f"- WRITES FAILED for: {', '.join(f'{name} ({rows} rows)' for name, rows in failed.items())}. "
@@ -70,6 +80,12 @@ def summary_text(final: dict, log_counts: dict, writes: dict, seconds: float, dr
         lines.append("- Drift triggered: " + "; ".join(drift) + ".")
     lines.append(f"- Problems: {'; '.join(final.get('problems', [])) or 'none'}.")
     return "\n".join(lines) + "\n"
+
+
+def succeeded(final: dict) -> bool:
+    """Whether the forecast, alert and report steps all worked."""
+    broken = any(problem.startswith("alert:") for problem in final.get("problems", []))
+    return "forecast" in final and "report" in final and not broken
 
 
 def failed_writes(writes: dict) -> dict:
@@ -106,25 +122,38 @@ def main() -> int:
 
     started = time.perf_counter()
     log = LogBuffer()
-    deps, write = live.build(log, use_llm=use_llm)
+    deps, write, source = live.build(log, use_llm=use_llm)
+    factories = {"drift": degraded.drift_run} if source.degraded else None
     start = int(time.time())
     final = {"run_id": f"run-{start}", "problems": []}
     writes: dict = {}
     counts: dict = {}
     try:
-        final = build_graph(deps).invoke({"run_id": final["run_id"], "started_at": start, "problems": []})
+        final = build_graph(deps, factories).invoke({"run_id": final["run_id"], "started_at": start, "problems": []})
     finally:
         counts = log.counts()
+        rows = {name: list(table) for name, table in log.rows.items()}
         if arguments.dry_run:
             print(dry_run_text(log))
         else:
             writes = log.flush(write)
     if "forecast" in final:
         print(wide_table(final["forecast"]).to_string())
-    summary = summary_text(final, counts, writes, time.perf_counter() - started, arguments.dry_run)
+    if source.degraded and "forecast" in final and not arguments.dry_run:
+        degraded.save_for_dashboard(logstore.UNSENT_DIR / "degraded", rows, final["forecast"],
+                                    source, pd.Timestamp.now(tz="UTC"))
+    summary = summary_text(final, counts, writes, time.perf_counter() - started, arguments.dry_run,
+                           source)
     print("\n" + summary)
     github_outputs(summary, bool(final.get("train_needed")))
     failed = failed_writes(writes)
+    if source.degraded:
+        print(f"::warning title=Degraded mode::{'; '.join(source.reasons)}")
+        if failed:
+            print(f"::warning title=Not written::{', '.join(failed)}: "
+                  f"{sum(failed.values())} row(s) kept in logs/")
+        # Writes are expected to fail here; the publisher needs a successful run.
+        return 0 if succeeded(final) else 1
     if failed:
         print(f"::error::Feature Store writes failed for {', '.join(failed)}; "
               f"{sum(failed.values())} row(s) kept in logs/")

@@ -6,6 +6,7 @@ import logging
 import pandas as pd
 
 from agentweather import logstore, store, training
+from agentweather.agents import degraded
 from agentweather.agents.logbuffer import LogBuffer
 from agentweather.agents.state import Deps
 from agentweather.config import TARGET_COLUMNS
@@ -40,8 +41,8 @@ def template_only(prompt, agent_name, purpose, fallback_text) -> Generation:
     return Generation(fallback_text, TEMPLATE, TEMPLATE, TEMPLATE_LEVEL)
 
 
-def build(log: LogBuffer, *, use_llm: bool) -> tuple[Deps, callable]:
-    """The live Deps and a write function for LogBuffer.flush (one login for both)."""
+def build(log: LogBuffer, *, use_llm: bool) -> tuple[Deps, callable, degraded.Source]:
+    """The live Deps, a write function for LogBuffer.flush and the feature source."""
     project = store.login()
     with logstore._quiet():
         feature_store = project.get_feature_store()
@@ -87,9 +88,18 @@ def build(log: LogBuffer, *, use_llm: bool) -> tuple[Deps, callable]:
         return None, f"validation RMSE of {name} not readable"
 
     llm = functools.partial(generate, sinks=(log,)) if use_llm else template_only
+    source = degraded.choose_source(
+        training.read_features, pd.Timestamp.now(tz="UTC"), off=degraded.writes_off()
+    )
+
+    def read_features() -> pd.DataFrame:
+        if source.features is None:
+            raise LookupError("No features are available.")
+        return source.features
+
     deps = Deps(
         log=log,
-        read_features=training.read_features,
+        read_features=read_features,
         load_champions=lambda: load_champions(model_store),
         read_observations=read_observations,
         read_ledger=read_log("forecast_ledger"),
@@ -99,6 +109,10 @@ def build(log: LogBuffer, *, use_llm: bool) -> tuple[Deps, callable]:
     )
 
     def write(name: str, rows: list[dict]) -> bool:
+        if source.writes_off:
+            return degraded.keep_only(name, rows)
+        if source.degraded:
+            return degraded.write_once(name, rows, feature_store)
         return logstore.write_rows(name, rows, group=logstore.open_group(name, feature_store))
 
-    return deps, write
+    return degraded.adapt(deps, source), write, source

@@ -4,6 +4,7 @@ import pytest
 
 pytest.importorskip("langgraph")  # only installed with the agents group
 
+from agentweather.agents import degraded  # noqa: E402
 from agentweather.agents.graph import build_graph  # noqa: E402
 from agentweather.config import TARGET_COLUMNS  # noqa: E402
 from agentweather.forecast import Champion  # noqa: E402
@@ -81,7 +82,7 @@ class FakeLive:
 
     def build(self, log, use_llm):
         self.deps.log = log
-        return self.deps, lambda name, rows: self.written
+        return self.deps, lambda name, rows: self.written, degraded.Source(None)
 
 
 def run_main(monkeypatch, tmp_path, written, arguments):
