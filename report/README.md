@@ -1,0 +1,5 @@
+- PDF option A: VS Code with the free "Markdown PDF" extension (yzane): open `report.md`, then run "Markdown PDF: Export (pdf)".
+- PDF option B: Pandoc with Typst (`winget install JohnMacFarlane.Pandoc`, `winget install Typst.Typst`), then in `report`: `pandoc report.md -o report.pdf --pdf-engine=typst`.
+- Mentor rule: the repository is public, so everything committed here can be read by anyone.
+- Mentor rule: credit "Weather data by [Open-Meteo.com](https://open-meteo.com/)" under CC BY 4.0 wherever the data is shown, and say if it was modified.
+- Mentor rule: no GPA and no client names in any public file.
