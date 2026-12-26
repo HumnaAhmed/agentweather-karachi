@@ -2,9 +2,11 @@
 
 All numbers come from `python scripts/run_eda.py`, which reads the version-2
 feature group and writes [eda/results.json](eda/results.json) and the figures
-under [eda/](eda/). Baseline errors come from [baseline.md](baseline.md). The
-baseline figures quoted here use the old definition (value 48 hours before the
-forecast time), which is now listed there as the first report.
+under [eda/](eda/). The baseline is the value at time t, used as the forecast
+for the same time 24 hours later, as in [baseline.md](baseline.md). The baseline
+figures quoted here were recomputed with that definition on 26 December 2026
+from the version-2 feature group, not by the script: errors over the 3,485 rows
+from 17 July 2026 19:00 to 9 December 2026 23:00 UTC.
 
 Data: 17,610 hourly rows, 10 December 2024 00:00 to 13 December 2026 17:00 UTC.
 No values are missing or imputed for any of the eight targets. Hours of day,
@@ -124,15 +126,17 @@ does not mean the series has no daily or seasonal cycle.
   wind_speed 0.4586, humidity_pct with wind_dir_sin -0.48. aqi with wind_speed
   is -0.379.
 - Naive 24-hour MAE divided by the hourly standard deviation over the baseline's
-  validation period: uv_index 0.12, temperature_c 0.28, precip_mm 0.33,
-  precip_prob 0.39, humidity_pct 0.43, aqi 0.64, wind_speed 0.73.
+  period: uv_index 0.09, temperature_c 0.21, precip_mm 0.30,
+  precip_prob 0.32, humidity_pct 0.33, aqi 0.46, wind_speed 0.54.
 - Naive MAE is larger than the average change in the daily mean from one day to
-  the next for every metric, by 1.40 times (precip_prob) to 2.01 times
-  (wind_speed). For wind_dir the ratio is 1.89.
-- The baseline's R2 is below zero for precip_mm (-0.7635) and precip_prob
-  (-0.6621).
-- **Interpretation:** there is most room to beat the naive baseline on
-  wind_speed, aqi and the two precipitation targets.
+  the next for every metric, by 1.12 times (uv_index) to 1.60 times
+  (precip_mm). For wind_dir the ratio is 1.49.
+- The baseline's R2 is below zero for precip_mm (-0.6031) and precip_prob
+  (-0.1678).
+- **Interpretation:** measured against how much each series varies, there is
+  most room to beat the naive baseline on wind_speed (0.54) and aqi (0.46).
+  humidity_pct (0.33), precip_prob (0.32) and precip_mm (0.30) follow close
+  together, and there is least on temperature_c (0.21) and uv_index (0.09).
 
 ## Modelling implications
 
@@ -146,7 +150,7 @@ does not mean the series has no daily or seasonal cycle.
   against the naive baseline, which is already hard to beat there.
 - **Seasonal shifts** (AQI monthly mean 75.94 to 108.8, temperature 19.23 to
   30.45 C): include month terms and validate on more than one season. The
-  current baseline split tests only the final 20% of the data.
+  current baseline split tests only the final 15% of the data.
 - **Wind direction** (circular mean 267.7, resultant length 0.5194): predict
   sine and cosine and convert back to degrees.
 - **Particles** (0.9613 between AQI and 24-hour PM2.5): use PM2.5 history as an
