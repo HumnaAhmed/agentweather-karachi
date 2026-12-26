@@ -948,58 +948,66 @@
  },
  "baseline": {
   "aqi": {
-   "naive_mae": 12.49,
+   "naive_mae": 9.035,
+   "naive_r2": 0.4938,
    "day_to_day_change": 7.594,
-   "mae_over_day_to_day_change": 1.645,
+   "mae_over_day_to_day_change": 1.19,
    "hourly_std": 19.54,
-   "mae_over_hourly_std": 0.6392
+   "mae_over_hourly_std": 0.4625
   },
   "temperature_c": {
-   "naive_mae": 0.8839,
+   "naive_mae": 0.6688,
+   "naive_r2": 0.9046,
    "day_to_day_change": 0.4761,
-   "mae_over_day_to_day_change": 1.856,
+   "mae_over_day_to_day_change": 1.405,
    "hourly_std": 3.129,
-   "mae_over_hourly_std": 0.2824
+   "mae_over_hourly_std": 0.2137
   },
   "precip_mm": {
-   "naive_mae": 0.0187,
+   "naive_mae": 0.01702,
+   "naive_r2": -0.6031,
    "day_to_day_change": 0.01066,
-   "mae_over_day_to_day_change": 1.754,
+   "mae_over_day_to_day_change": 1.596,
    "hourly_std": 0.05659,
-   "mae_over_hourly_std": 0.3304
+   "mae_over_hourly_std": 0.3007
   },
   "precip_prob": {
-   "naive_mae": 2.673,
+   "naive_mae": 2.166,
+   "naive_r2": -0.1678,
    "day_to_day_change": 1.909,
-   "mae_over_day_to_day_change": 1.4,
+   "mae_over_day_to_day_change": 1.135,
    "hourly_std": 6.834,
-   "mae_over_hourly_std": 0.3912
+   "mae_over_hourly_std": 0.317
   },
   "humidity_pct": {
-   "naive_mae": 8.774,
+   "naive_mae": 6.626,
+   "naive_r2": 0.7073,
    "day_to_day_change": 4.827,
-   "mae_over_day_to_day_change": 1.818,
+   "mae_over_day_to_day_change": 1.373,
    "hourly_std": 20.19,
-   "mae_over_hourly_std": 0.4345
+   "mae_over_hourly_std": 0.3281
   },
   "uv_index": {
-   "naive_mae": 0.2708,
+   "naive_mae": 0.199,
+   "naive_r2": 0.9377,
    "day_to_day_change": 0.1771,
-   "mae_over_day_to_day_change": 1.529,
+   "mae_over_day_to_day_change": 1.124,
    "hourly_std": 2.248,
-   "mae_over_hourly_std": 0.1205
+   "mae_over_hourly_std": 0.08853
   },
   "wind_speed": {
-   "naive_mae": 0.845,
+   "naive_mae": 0.6288,
+   "naive_r2": 0.5012,
    "day_to_day_change": 0.4209,
-   "mae_over_day_to_day_change": 2.008,
+   "mae_over_day_to_day_change": 1.494,
    "hourly_std": 1.159,
-   "mae_over_hourly_std": 0.729
+   "mae_over_hourly_std": 0.5425
   },
   "wind_dir": {
-   "naive_mae": 27.76,
+   "naive_mae": 21.87,
+   "naive_r2": 0.6529,
    "day_to_day_change": 14.72,
-   "mae_over_day_to_day_change": 1.886
+   "mae_over_day_to_day_change": 1.486
   }
  }
 }

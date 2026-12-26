@@ -5,7 +5,6 @@ import contextlib
 import io
 import json
 import logging
-import re
 from pathlib import Path
 
 import matplotlib
@@ -18,6 +17,7 @@ import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap
 
 from agentweather import eda
+from agentweather.baseline import naive_prediction, regression_metrics
 from agentweather.config import TARGET_COLUMNS
 from agentweather.sources._common import TIME_COLUMN
 from agentweather.store import read_groups
@@ -25,8 +25,7 @@ from agentweather.store import read_groups
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT / "docs" / "eda"
-BASELINE_PATH = ROOT / "docs" / "baseline.md"
-# First validation row of the baseline report and the last row of its data.
+# First row of the baseline comparison and the last hour it uses as an actual.
 BASELINE_FIRST_ROW = 14035
 BASELINE_END = pd.Timestamp("2026-12-10T23:00:00Z")
 
@@ -283,13 +282,17 @@ def correlation_analysis(frame: pd.DataFrame) -> dict[str, object]:
     return matrix.to_dict()
 
 
-def baseline_mae(text: str) -> dict[str, float]:
-    rows = re.findall(r"^\| `(\w+)` \| [\d,]+ \| [-\d.]+ \| ([-\d.]+) \|", text, re.MULTILINE)
-    return {column: float(mae) for column, mae in rows}
+def naive_scores(frame: pd.DataFrame, column: str, start: pd.Timestamp) -> dict[str, float]:
+    """Score the value at t as the forecast for t + 24h, up to BASELINE_END."""
+    horizon = pd.Timedelta(hours=24)
+    times = frame[TIME_COLUMN]
+    origins = frame.loc[(times >= start) & (times <= BASELINE_END - horizon)]
+    actual = frame.set_index(TIME_COLUMN)[column].astype(float).reindex(origins[TIME_COLUMN] + horizon)
+    predicted = naive_prediction(origins, column).astype(float)
+    return regression_metrics(actual.to_numpy(), predicted.to_numpy(), circular=column == "wind_dir")
 
 
 def baseline_comparison(frame: pd.DataFrame) -> dict[str, object]:
-    errors = baseline_mae(BASELINE_PATH.read_text(encoding="utf-8"))
     times = frame[TIME_COLUMN]
     start = times.min() + pd.Timedelta(hours=BASELINE_FIRST_ROW)
     window = frame.loc[(times >= start) & (times <= BASELINE_END)]
@@ -298,15 +301,17 @@ def baseline_comparison(frame: pd.DataFrame) -> dict[str, object]:
     for column in TARGET_COLUMNS:
         circular = column == "wind_dir"
         change = eda.day_to_day_change(eda.daily_values(window, column, circular), circular)
+        scores = naive_scores(frame, column, start)
         result[column] = {
-            "naive_mae": errors[column],
+            "naive_mae": scores["mae"],
+            "naive_r2": scores["r2"],
             "day_to_day_change": change,
-            "mae_over_day_to_day_change": errors[column] / change,
+            "mae_over_day_to_day_change": scores["mae"] / change,
         }
         if not circular:
             spread = float(window[column].astype(float).std())
             result[column]["hourly_std"] = spread
-            result[column]["mae_over_hourly_std"] = errors[column] / spread
+            result[column]["mae_over_hourly_std"] = scores["mae"] / spread
 
     figure, (left, right) = plt.subplots(1, 2, figsize=(10, 3.2))
     for axis, key, title in (
