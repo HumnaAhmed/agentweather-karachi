@@ -70,8 +70,8 @@ RMSE is lower with the value at t in 16 of 16 cases.
 
 ## First report, recomputed (old definition, old split)
 
-`scripts/run_eda.py` reads this table, so `docs/eda_findings.md` still refers
-to the old definition.
+`scripts/run_eda.py` now computes the baseline errors from the data with the
+value-now definition.
 
 Rows 14035 to 17543 of 17544, forecast rows left out.
 
