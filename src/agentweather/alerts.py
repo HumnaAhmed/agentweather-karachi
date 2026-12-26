@@ -37,12 +37,14 @@ class Rule:
     limits: tuple[float, float, float]
     below: bool = False
     whole: bool = False
+    # Decimals shown for the peak in the text; the comparison uses the exact value.
+    decimals: int = 1
     categories: tuple = ()
 
 
 RULES = (
-    Rule("aqi", "US AQI", "", AQI_LIMITS, whole=True, categories=AQI_CATEGORIES),
-    Rule("uv_index", "UV index", "", UV_LIMITS, whole=True, categories=UV_CATEGORIES),
+    Rule("aqi", "US AQI", "", AQI_LIMITS, whole=True, decimals=0, categories=AQI_CATEGORIES),
+    Rule("uv_index", "UV index", "", UV_LIMITS, whole=True, decimals=0, categories=UV_CATEGORIES),
     Rule("temperature_c", "Heat: temperature", " C", HEAT_LIMITS_C),
     Rule("temperature_c", "Cold: temperature", " C", COLD_LIMITS_C, below=True),
     Rule("precip_mm", "Heavy rain: hourly rain", " mm", RAIN_LIMITS_MM),
@@ -190,7 +192,7 @@ def _record(rule: Rule, values: pd.Series, created_at: int) -> dict | None:
     first, last = hours.min(), hours.max()
 
     side = "or lower" if rule.below else "or higher"
-    reason = f"{rule.what} reaches {peak:g}{rule.unit}; the {LEVELS[level]} limit is " \
+    reason = f"{rule.what} reaches {peak:.{rule.decimals}f}{rule.unit}; the {LEVELS[level]} limit is " \
              f"{limit:g}{rule.unit} {side}"
     if rule.categories:
         name = next(label for upper, label in rule.categories if peak <= upper)

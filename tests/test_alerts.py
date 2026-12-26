@@ -112,3 +112,23 @@ def test_template_has_all_three_audiences_for_every_rule_and_level(key, rule, st
     public, sensitive, workers = alerts.ADVICE[key][level]
     assert alert["reason"] in lines[0] and lines[0].endswith(public)
     assert lines[1].endswith(sensitive) and lines[2].endswith(workers)
+
+
+@pytest.mark.parametrize("series, shown", [
+    ({"temperature_c": 36.4327}, "Heat: temperature reaches 36.4 C;"),
+    ({"temperature_c": 14.3272}, "Cold: temperature reaches 14.3 C;"),
+    ({"wind_speed": 6.1234}, "Strong wind: wind speed reaches 6.1 m/s;"),
+    ({"precip_mm": 7.5678, "precip_prob": 90}, "Heavy rain: hourly rain reaches 7.6 mm;"),
+    ({"aqi": 170.4}, "US AQI reaches 170;"),
+    ({"uv_index": 8.4}, "UV index reaches 8;"),
+])
+def test_numbers_in_the_reason_are_rounded_for_reading(series, shown):
+    alert = alerts.evaluate(forecast(**series))[0]
+    assert shown in alert["reason"] and shown.split(" reaches ")[0] in alert["message_text"]
+    assert "0000" not in alert["reason"] and "9999" not in alert["reason"]
+
+
+def test_rounding_the_text_does_not_change_the_value_or_the_limit():
+    [alert] = alerts.evaluate(forecast(temperature_c=36.4327))
+    assert alert["peak_value"] == 36.4327 and alert["threshold"] == 35.7
+    assert alerts.evaluate(forecast(temperature_c=34.59)) == []

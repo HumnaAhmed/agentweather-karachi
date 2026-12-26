@@ -163,3 +163,17 @@ def test_the_prompt_forbids_greetings_time_of_day_and_trends():
     prompt = report_agent.prompt_text(forecast(), [])
     for phrase in ("Do not greet", "time of day", "trends", "do not add any number"):
         assert phrase in prompt
+
+
+def test_the_numbers_check_accepts_the_rounded_alert_numbers():
+    series = dict(temperature_c=np.r_[np.full(20, 25.0), np.full(4, 36.4327)])
+    [alert] = alert_agent.rules.evaluate(forecast(**series))
+    assert "36.4 C" in alert["reason"]
+    answer = "\n".join(f"1. {label}: Heat reaches 36.4 C, so take care." for label in alert_agent.rules.AUDIENCES)
+    assert alert_agent.parse_lines(answer, [alert]) is not None
+    rounded_again = answer.replace("36.4", "36")
+    assert alert_agent.parse_lines(rounded_again, [alert]) is not None
+    assert alert_agent.parse_lines(answer.replace("36.4", "36.5"), [alert]) is None
+    # The report gets the same rounded reason in its facts.
+    facts_text = "\n".join(report_agent.facts(forecast(**series), [alert]))
+    assert report_agent.unsupported_number("Heat reaches 36.4 C.", facts_text) is None
