@@ -4,8 +4,8 @@ All numbers come from `python scripts/run_eda.py`, which reads the version-2
 feature group and writes [eda/results.json](eda/results.json) and the figures
 under [eda/](eda/). The baseline is the value at time t, used as the forecast
 for the same time 24 hours later, as in [baseline.md](baseline.md). The baseline
-figures quoted here were recomputed with that definition on 26 December 2026
-from the version-2 feature group, not by the script: errors over the 3,485 rows
+figures quoted here are produced with that definition by `scripts/run_eda.py`
+and written to [eda/results.json](eda/results.json): errors over the 3,485 rows
 from 17 July 2026 19:00 to 9 December 2026 23:00 UTC.
 
 Data: 17,610 hourly rows, 10 December 2024 00:00 to 13 December 2026 17:00 UTC.
