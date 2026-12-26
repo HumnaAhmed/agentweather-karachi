@@ -10,14 +10,16 @@ on:
 
 permissions:
   contents: write
+  actions: read  # to download the results of a degraded agents run
 
-# A newer export replaces one still running. Runs that follow a failed workflow do
-# nothing, so they get a group of their own and cancel no one.
+# One export at a time, and a running one is not cancelled: it may carry the results
+# of a degraded agents run. Runs that follow a failed workflow do nothing, so they
+# get a group of their own.
 concurrency:
   group: >-
     ${{ (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
     && 'publish-dashboard-data' || format('publish-dashboard-data-skipped-{0}', github.run_id) }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   publish:
@@ -46,12 +48,37 @@ jobs:
       - run: uv python install 3.12
       # The exporter needs only the project's own dependencies.
       - run: uv sync --locked --no-dev
+      # Only a degraded run leaves files here (logs/degraded in the artifact).
+      - name: Get the results of the agents run
+        if: github.event.workflow_run.name == 'Agents'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: unsent-logs
+          path: ${{ runner.temp }}/agents-logs
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      # So that newer data is never replaced by older. A branch that exists but cannot
+      # be fetched stops the run.
+      - name: Get the published snapshot
+        run: |
+          remote="https://github.com/${GITHUB_REPOSITORY}.git"
+          mkdir -p "$RUNNER_TEMP/previous"
+          found="$(git ls-remote "$remote" refs/heads/dashboard-data)"
+          if [ -n "$found" ]; then
+            git fetch --depth 1 "$remote" dashboard-data
+            git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/previous"
+          fi
       - name: Export
         env:
           HOPSWORKS_API_KEY: ${{ secrets.HOPSWORKS_API_KEY }}
           HOPSWORKS_PROJECT: ${{ secrets.HOPSWORKS_PROJECT }}
           HOPSWORKS_HOST: ${{ secrets.HOPSWORKS_HOST }}
-        run: uv run --locked --no-dev python scripts/export_dashboard_data.py --out "$RUNNER_TEMP/snapshot"
+        run: >-
+          uv run --locked --no-dev python scripts/export_dashboard_data.py
+          --out "$RUNNER_TEMP/snapshot"
+          --previous "$RUNNER_TEMP/previous"
+          --overlay "$RUNNER_TEMP/agents-logs/degraded"
       - name: Publish as the only commit of dashboard-data
         env:
           GH_TOKEN: ${{ github.token }}
