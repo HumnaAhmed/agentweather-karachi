@@ -98,8 +98,10 @@ def prompt_text(forecast: pd.DataFrame, alerts: list[dict]) -> str:
         "Rules: Do not greet anyone. Do not say the time of day (no morning, afternoon, "
         "evening, tonight, today, later, soon). State only the facts and ranges below, with "
         "their numbers and the clock times given. Do not describe trends, rises, falls or "
-        "timing that is not in the numbers, and do not add any number. Plain text, one "
-        "paragraph of 80 to 140 words, no headings, no lists, no placeholders.\n\n"
+        "timing that is not in the numbers, and do not add any number. Every value below is "
+        "a forecast: call it forecast or expected, never recorded, observed or measured. "
+        "Only a value that is named as the latest observation may be called observed. "
+        "Plain text, one paragraph of 80 to 140 words, no headings, no lists, no placeholders.\n\n"
         + "\n".join(f"- {line}" for line in facts(forecast, alerts))
     )
 

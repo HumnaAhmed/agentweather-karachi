@@ -165,6 +165,12 @@ def test_the_prompt_forbids_greetings_time_of_day_and_trends():
         assert phrase in prompt
 
 
+def test_the_prompt_calls_future_values_forecast_never_observed():
+    prompt = report_agent.prompt_text(forecast(), [])
+    assert "call it forecast or expected, never recorded, observed or measured" in prompt
+    assert "Only a value that is named as the latest observation may be called observed" in prompt
+
+
 def test_the_numbers_check_accepts_the_rounded_alert_numbers():
     series = dict(temperature_c=np.r_[np.full(20, 25.0), np.full(4, 36.4327)])
     [alert] = alert_agent.rules.evaluate(forecast(**series))
