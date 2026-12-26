@@ -1,0 +1,21 @@
+created_at,level,metric,hours,reason,message_text
+2026-12-26 17:34:21+00:00,info,aqi,Sat 23:00 to Sun 22:00,US AQI reaches 118; the info limit is 101 or higher (Unhealthy for Sensitive Groups).,"Public: Air quality will be moderate with an AQI of 118 from Saturday 23:00 to Sunday 22:00.
+Sensitive groups: Children, older adults, and people with heart or lung conditions should limit prolonged outdoor activity during this period.
+Outdoor workers: Outdoor workers should consider reducing exposure or using protective equipment during the same hours."
+2026-12-26 17:34:21+00:00,warning,temperature_c,Sun 07:00 to Sun 08:00,Cold: temperature reaches 14.3 C; the warning limit is 14.5 C or lower.,"Public: Temperature will drop to 14.3 °C between 07:00 and 08:00 on Sunday.
+Sensitive groups: Children, older adults, and those with heart or lung conditions should keep warm during this hour.
+Outdoor workers: Outdoor workers should wear additional layers and limit strenuous work between 07:00 and 08:00 on Sunday."
+2026-12-26 10:33:34+00:00,info,aqi,Sat 17:00 to Sun 03:00,US AQI reaches 118; the info limit is 101 or higher (Unhealthy for Sensitive Groups).,"Public: The air quality index will be 118 from Sat 17:00 to Sun 03:00.
+Sensitive groups: The AQI of 118 is above the info limit of 101, affecting sensitive groups during Sat 17:00 to Sun 03:00.
+Outdoor workers: Expect an AQI of 118 from Sat 17:00 to Sun 03:00."
+2026-12-26 10:33:34+00:00,warning,temperature_c,Sun 07:00 to Sun 08:00,Cold: temperature reaches 14.3272 C; the warning limit is 14.5 C or lower.,"Public: Temperature will reach 14.3272 °C from Sun 07:00 to Sun 08:00.
+Sensitive groups: The temperature of 14.3272 °C is at the warning limit of 14.5 °C or lower for the hour Sun 07:00 to Sun 08:00.
+Outdoor workers: Expect a temperature of 14.3272 °C between Sun 07:00 and Sun 08:00."
+2026-12-23 18:53:57+00:00,info,aqi,Wed 23:00 to Thu 22:00,US AQI reaches 126; the info limit is 101 or higher (Unhealthy for Sensitive Groups).,
+2026-12-23 18:53:57+00:00,warning,temperature_c,Thu 06:00 to Thu 08:00,Cold: temperature reaches 13.6397 C; the warning limit is 14.5 C or lower.,
+2026-12-23 09:45:40+00:00,warning,temperature_c,Thu 06:00 to Thu 08:00,Cold: temperature reaches 13.6268 C; the warning limit is 14.5 C or lower.,
+2026-12-23 09:45:40+00:00,info,aqi,Wed 14:00 to Thu 11:00,US AQI reaches 119; the info limit is 101 or higher (Unhealthy for Sensitive Groups).,
+2026-12-23 01:11:44+00:00,info,aqi,Wed 14:00 to Thu 04:00,US AQI reaches 115; the info limit is 101 or higher (Unhealthy for Sensitive Groups).,
+2026-12-22 19:01:30+00:00,info,aqi,Tue 22:00 to Wed 21:00,US AQI reaches 118; the info limit is 101 or higher (Unhealthy for Sensitive Groups).,
+2026-12-22 09:24:17+00:00,info,aqi,Tue 15:00 to Wed 14:00,US AQI reaches 113; the info limit is 101 or higher (Unhealthy for Sensitive Groups).,
+2026-12-22 08:40:16+00:00,info,aqi,Tue 13:00 to Wed 04:00,US AQI reaches 113; the info limit is 101 or higher (Unhealthy for Sensitive Groups).,

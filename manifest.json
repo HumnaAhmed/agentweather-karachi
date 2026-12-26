@@ -1,0 +1,35 @@
+{
+  "exported_at": "2026-12-26T17:37:14+00:00",
+  "source_commit": "7d8a3c4a9aa7d1f67bd9eaa5878d931be8637f4b",
+  "mode": "degraded",
+  "degraded": {
+    "generated_at": "2026-12-26T17:36:02+00:00",
+    "reasons": [
+      "newest stored feature row is 2026-12-23 20:00 UTC"
+    ]
+  },
+  "rows": {
+    "observations": 48,
+    "forecast": 192,
+    "forecast_history": 384,
+    "alerts": 12,
+    "weather_report": 1,
+    "agent_calls": 20,
+    "failed_calls": 6,
+    "drift_events": 240,
+    "explanations": 609,
+    "model_table": 8
+  },
+  "bytes": {
+    "observations.csv": 3064,
+    "forecast.csv": 19042,
+    "forecast_history.csv": 40669,
+    "alerts.csv": 3032,
+    "weather_report.csv": 912,
+    "agent_calls.csv": 1612,
+    "failed_calls.csv": 543,
+    "drift_events.csv": 40059,
+    "explanations.csv": 94476,
+    "model_table.csv": 1515
+  }
+}

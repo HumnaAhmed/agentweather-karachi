@@ -1,0 +1,21 @@
+created_at,agent,provider,model,latency_ms,status,fallback_level
+2026-12-26 17:34:23+00:00,report_agent,groq,openai/gpt-oss-120b,697,success,0
+2026-12-26 17:34:22+00:00,alert_agent,groq,openai/gpt-oss-120b,792,success,0
+2026-12-26 10:33:35+00:00,alert_agent,groq,openai/gpt-oss-120b,612,success,0
+2026-12-26 10:33:35+00:00,report_agent,groq,openai/gpt-oss-120b,499,success,0
+2026-12-23 18:53:58+00:00,report_agent,groq,openai/gpt-oss-120b,688,success,0
+2026-12-23 18:53:57+00:00,alert_agent,groq,openai/gpt-oss-120b,515,success,0
+2026-12-23 09:45:41+00:00,report_agent,groq,openai/gpt-oss-120b,635,success,0
+2026-12-23 09:45:40+00:00,alert_agent,groq,openai/gpt-oss-120b,631,success,0
+2026-12-23 01:11:45+00:00,alert_agent,groq,openai/gpt-oss-120b,471,success,0
+2026-12-23 01:11:45+00:00,report_agent,groq,openai/gpt-oss-120b,499,success,0
+2026-12-22 19:01:31+00:00,report_agent,groq,openai/gpt-oss-120b,500,success,0
+2026-12-22 19:01:30+00:00,alert_agent,groq,openai/gpt-oss-120b,475,success,0
+2026-12-22 09:24:18+00:00,report_agent,groq,openai/gpt-oss-120b,468,success,0
+2026-12-22 09:24:17+00:00,alert_agent,groq,openai/gpt-oss-120b,610,success,0
+2026-12-22 08:40:19+00:00,report_agent,groq,openai/gpt-oss-20b,547,failed,1
+2026-12-22 08:40:19+00:00,report_agent,template,template,0,fallback_template,3
+2026-12-22 08:40:18+00:00,alert_agent,template,template,1,fallback_template,3
+2026-12-22 08:40:18+00:00,alert_agent,groq,openai/gpt-oss-20b,554,failed,1
+2026-12-22 08:40:18+00:00,report_agent,groq,openai/gpt-oss-120b,488,failed,0
+2026-12-22 08:40:17+00:00,alert_agent,groq,openai/gpt-oss-120b,1361,failed,0

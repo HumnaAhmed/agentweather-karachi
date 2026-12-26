@@ -1,0 +1,7 @@
+created_at,agent,provider,model,status,error,fallback_level
+2026-12-22 08:40:19+00:00,report_agent,groq,openai/gpt-oss-20b,failed,HTTPError,1
+2026-12-22 08:40:19+00:00,report_agent,template,template,fallback_template,,3
+2026-12-22 08:40:18+00:00,alert_agent,template,template,fallback_template,,3
+2026-12-22 08:40:18+00:00,alert_agent,groq,openai/gpt-oss-20b,failed,HTTPError,1
+2026-12-22 08:40:18+00:00,report_agent,groq,openai/gpt-oss-120b,failed,HTTPError,0
+2026-12-22 08:40:17+00:00,alert_agent,groq,openai/gpt-oss-120b,failed,HTTPError,0

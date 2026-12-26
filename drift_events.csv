@@ -1,0 +1,241 @@
+created_at,kind,metric,statistic_name,statistic,threshold,triggered,window_description,action
+2026-12-26 17:34:23+00:00,data_psi,aqi,psi,1.0046170250095512,9.022,False,recent 2026-12-19 18:00 to 2026-12-26 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 17:34:23+00:00,data_ks,aqi,ks,0.1488095238095238,0.923,False,recent 2026-12-19 18:00 to 2026-12-26 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 17:34:23+00:00,data_psi,temperature_c,psi,0.3606897526924782,2.583,False,recent 2026-12-19 18:00 to 2026-12-26 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 17:34:23+00:00,data_ks,temperature_c,ks,0.19642857142857142,0.429,False,recent 2026-12-19 18:00 to 2026-12-26 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 17:34:23+00:00,data_psi,precip_mm,psi,0.023950568072405965,1.468,False,recent 2026-12-19 18:00 to 2026-12-26 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 17:34:23+00:00,data_ks,precip_mm,ks,0.005952380952381042,0.357,False,recent 2026-12-19 18:00 to 2026-12-26 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 17:34:23+00:00,data_psi,precip_prob,psi,0.29531713717906,3.385,False,recent 2026-12-19 18:00 to 2026-12-26 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 17:34:23+00:00,data_ks,precip_prob,ks,0.04761904761904767,0.633,False,recent 2026-12-19 18:00 to 2026-12-26 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 17:34:23+00:00,data_psi,humidity_pct,psi,0.5070896832080175,3.853,False,recent 2026-12-19 18:00 to 2026-12-26 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 17:34:23+00:00,data_ks,humidity_pct,ks,0.31547619047619047,0.675,False,recent 2026-12-19 18:00 to 2026-12-26 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 17:34:23+00:00,data_psi,uv_index,psi,0.007763203686410666,0.299,False,recent 2026-12-19 18:00 to 2026-12-26 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 17:34:23+00:00,data_ks,uv_index,ks,0.04166666666666674,0.143,False,recent 2026-12-19 18:00 to 2026-12-26 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 17:34:23+00:00,data_psi,wind_speed,psi,0.19063225571992257,3.3,False,recent 2026-12-19 18:00 to 2026-12-26 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 17:34:23+00:00,data_ks,wind_speed,ks,0.1785714285714286,0.619,False,recent 2026-12-19 18:00 to 2026-12-26 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 17:34:23+00:00,data_psi,wind_dir_sin,psi,0.47717185895955205,4.17,False,recent 2026-12-19 18:00 to 2026-12-26 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 17:34:23+00:00,data_ks,wind_dir_sin,ks,0.20833333333333337,0.69,False,recent 2026-12-19 18:00 to 2026-12-26 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 17:34:23+00:00,data_psi,wind_dir_cos,psi,0.3422659367477876,3.085,False,recent 2026-12-19 18:00 to 2026-12-26 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 17:34:23+00:00,data_ks,wind_dir_cos,ks,0.25595238095238093,0.571,False,recent 2026-12-19 18:00 to 2026-12-26 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 17:34:23+00:00,data_psi,pm2_5_ug_m3,psi,0.21407386907917916,4.665,False,recent 2026-12-19 18:00 to 2026-12-26 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 17:34:23+00:00,data_ks,pm2_5_ug_m3,ks,0.1071428571428571,0.734,False,recent 2026-12-19 18:00 to 2026-12-26 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 17:34:23+00:00,data_psi,pm10_ug_m3,psi,0.2752325663910825,5.696,False,recent 2026-12-19 18:00 to 2026-12-26 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 17:34:23+00:00,data_ks,pm10_ug_m3,ks,0.1607142857142857,0.788,False,recent 2026-12-19 18:00 to 2026-12-26 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 17:34:23+00:00,model_error_ratio,aqi,error_ratio,,1.959,False,not checked; not enough data: skipped in degraded mode,skipped: degraded mode
+2026-12-26 17:34:23+00:00,model_error_ratio,temperature_c,error_ratio,,1.95,False,not checked; not enough data: skipped in degraded mode,skipped: degraded mode
+2026-12-26 17:34:23+00:00,model_error_ratio,precip_mm,error_ratio,,17.427,False,not checked; not enough data: skipped in degraded mode,skipped: degraded mode
+2026-12-26 17:34:23+00:00,model_error_ratio,precip_prob,error_ratio,,4.813,False,not checked; not enough data: skipped in degraded mode,skipped: degraded mode
+2026-12-26 17:34:23+00:00,model_error_ratio,humidity_pct,error_ratio,,2.034,False,not checked; not enough data: skipped in degraded mode,skipped: degraded mode
+2026-12-26 17:34:23+00:00,model_error_ratio,uv_index,error_ratio,,2.295,False,not checked; not enough data: skipped in degraded mode,skipped: degraded mode
+2026-12-26 17:34:23+00:00,model_error_ratio,wind_speed,error_ratio,,1.526,False,not checked; not enough data: skipped in degraded mode,skipped: degraded mode
+2026-12-26 17:34:23+00:00,model_error_ratio,wind_dir,error_ratio,,1.957,False,not checked; not enough data: skipped in degraded mode,skipped: degraded mode
+2026-12-26 10:33:35+00:00,data_psi,aqi,psi,1.2368727431343065,9.022,False,recent 2026-12-19 11:00 to 2026-12-26 10:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 10:33:35+00:00,data_ks,aqi,ks,0.20238095238095244,0.923,False,recent 2026-12-19 11:00 to 2026-12-26 10:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 10:33:35+00:00,data_psi,temperature_c,psi,0.3182312362909588,2.583,False,recent 2026-12-19 11:00 to 2026-12-26 10:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 10:33:35+00:00,data_ks,temperature_c,ks,0.18452380952380953,0.429,False,recent 2026-12-19 11:00 to 2026-12-26 10:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 10:33:35+00:00,data_psi,precip_mm,psi,0.023950568072405965,1.468,False,recent 2026-12-19 11:00 to 2026-12-26 10:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 10:33:35+00:00,data_ks,precip_mm,ks,0.005952380952381042,0.357,False,recent 2026-12-19 11:00 to 2026-12-26 10:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 10:33:35+00:00,data_psi,precip_prob,psi,0.29531713717906,3.385,False,recent 2026-12-19 11:00 to 2026-12-26 10:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 10:33:35+00:00,data_ks,precip_prob,ks,0.04761904761904767,0.633,False,recent 2026-12-19 11:00 to 2026-12-26 10:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 10:33:35+00:00,data_psi,humidity_pct,psi,0.32183605599718257,3.853,False,recent 2026-12-19 11:00 to 2026-12-26 10:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 10:33:35+00:00,data_ks,humidity_pct,ks,0.26190476190476186,0.675,False,recent 2026-12-19 11:00 to 2026-12-26 10:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 10:33:35+00:00,data_psi,uv_index,psi,0.007206500960155763,0.299,False,recent 2026-12-19 11:00 to 2026-12-26 10:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 10:33:35+00:00,data_ks,uv_index,ks,0.04166666666666674,0.143,False,recent 2026-12-19 11:00 to 2026-12-26 10:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 10:33:35+00:00,data_psi,wind_speed,psi,0.19766943316748672,3.3,False,recent 2026-12-19 11:00 to 2026-12-26 10:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 10:33:35+00:00,data_ks,wind_speed,ks,0.17857142857142855,0.619,False,recent 2026-12-19 11:00 to 2026-12-26 10:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 10:33:35+00:00,data_psi,wind_dir_sin,psi,0.4072036376572546,4.17,False,recent 2026-12-19 11:00 to 2026-12-26 10:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 10:33:35+00:00,data_ks,wind_dir_sin,ks,0.20833333333333337,0.69,False,recent 2026-12-19 11:00 to 2026-12-26 10:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 10:33:35+00:00,data_psi,wind_dir_cos,psi,0.33118629021121837,3.085,False,recent 2026-12-19 11:00 to 2026-12-26 10:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 10:33:35+00:00,data_ks,wind_dir_cos,ks,0.25595238095238093,0.571,False,recent 2026-12-19 11:00 to 2026-12-26 10:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 10:33:35+00:00,data_psi,pm2_5_ug_m3,psi,0.2577938113311995,4.665,False,recent 2026-12-19 11:00 to 2026-12-26 10:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 10:33:35+00:00,data_ks,pm2_5_ug_m3,ks,0.09523809523809523,0.734,False,recent 2026-12-19 11:00 to 2026-12-26 10:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 10:33:35+00:00,data_psi,pm10_ug_m3,psi,0.34786584797074666,5.696,False,recent 2026-12-19 11:00 to 2026-12-26 10:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 10:33:35+00:00,data_ks,pm10_ug_m3,ks,0.16666666666666674,0.788,False,recent 2026-12-19 11:00 to 2026-12-26 10:00 UTC (168 h) vs the 168 h before,none
+2026-12-26 10:33:35+00:00,model_error_ratio,aqi,error_ratio,,1.959,False,not checked; not enough data: skipped in degraded mode,skipped: degraded mode
+2026-12-26 10:33:35+00:00,model_error_ratio,temperature_c,error_ratio,,1.95,False,not checked; not enough data: skipped in degraded mode,skipped: degraded mode
+2026-12-26 10:33:35+00:00,model_error_ratio,precip_mm,error_ratio,,17.427,False,not checked; not enough data: skipped in degraded mode,skipped: degraded mode
+2026-12-26 10:33:35+00:00,model_error_ratio,precip_prob,error_ratio,,4.813,False,not checked; not enough data: skipped in degraded mode,skipped: degraded mode
+2026-12-26 10:33:35+00:00,model_error_ratio,humidity_pct,error_ratio,,2.034,False,not checked; not enough data: skipped in degraded mode,skipped: degraded mode
+2026-12-26 10:33:35+00:00,model_error_ratio,uv_index,error_ratio,,2.295,False,not checked; not enough data: skipped in degraded mode,skipped: degraded mode
+2026-12-26 10:33:35+00:00,model_error_ratio,wind_speed,error_ratio,,1.526,False,not checked; not enough data: skipped in degraded mode,skipped: degraded mode
+2026-12-26 10:33:35+00:00,model_error_ratio,wind_dir,error_ratio,,1.957,False,not checked; not enough data: skipped in degraded mode,skipped: degraded mode
+2026-12-23 18:53:58+00:00,data_psi,precip_prob,psi,0.4484009516936889,3.385,False,recent 2026-12-16 18:00 to 2026-12-23 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 18:53:58+00:00,model_error_ratio,precip_prob,error_ratio,0.19349681046429165,4.813,False,"last 168 h of ledger rows with actuals; 37 hours, validation RMSE 2.517 from Model Registry metrics of karachi_precip_prob v1",none
+2026-12-23 18:53:58+00:00,data_ks,wind_dir_sin,ks,0.3214285714285714,0.69,False,recent 2026-12-16 18:00 to 2026-12-23 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 18:53:58+00:00,data_psi,wind_dir_sin,psi,0.6514123945196905,4.17,False,recent 2026-12-16 18:00 to 2026-12-23 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 18:53:58+00:00,model_error_ratio,wind_dir,error_ratio,1.2590803591641666,1.957,False,"last 168 h of ledger rows with actuals; 37 hours, validation RMSE 55.86 from Model Registry metrics of karachi_wind_dir v3",none
+2026-12-23 18:53:58+00:00,data_psi,temperature_c,psi,0.2620746702681452,2.583,False,recent 2026-12-16 18:00 to 2026-12-23 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 18:53:58+00:00,data_psi,humidity_pct,psi,0.3785771390760312,3.853,False,recent 2026-12-16 18:00 to 2026-12-23 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 18:53:58+00:00,model_error_ratio,precip_mm,error_ratio,0.0,17.427,False,"last 168 h of ledger rows with actuals; 37 hours, validation RMSE 0.01291 from Model Registry metrics of karachi_precip_mm v1",none
+2026-12-23 18:53:58+00:00,data_ks,aqi,ks,0.5297619047619048,0.923,False,recent 2026-12-16 18:00 to 2026-12-23 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 18:53:58+00:00,data_psi,uv_index,psi,0.01957137234424587,0.299,False,recent 2026-12-16 18:00 to 2026-12-23 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 18:53:58+00:00,data_psi,wind_speed,psi,0.21913366592656203,3.3,False,recent 2026-12-16 18:00 to 2026-12-23 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 18:53:58+00:00,data_psi,wind_dir_cos,psi,0.6186645223776425,3.085,False,recent 2026-12-16 18:00 to 2026-12-23 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 18:53:58+00:00,model_error_ratio,wind_speed,error_ratio,1.379964823064191,1.526,False,"last 168 h of ledger rows with actuals; 37 hours, validation RMSE 0.6902 from Model Registry metrics of karachi_wind_speed v2",none
+2026-12-23 18:53:58+00:00,data_ks,wind_dir_cos,ks,0.34523809523809523,0.571,False,recent 2026-12-16 18:00 to 2026-12-23 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 18:53:58+00:00,data_ks,uv_index,ks,0.0535714285714286,0.143,False,recent 2026-12-16 18:00 to 2026-12-23 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 18:53:58+00:00,data_psi,aqi,psi,2.3122907207728893,9.022,False,recent 2026-12-16 18:00 to 2026-12-23 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 18:53:58+00:00,model_error_ratio,aqi,error_ratio,0.9299072479085982,1.959,False,"last 168 h of ledger rows with actuals; 37 hours, validation RMSE 17.08 from Model Registry metrics of karachi_aqi v2",none
+2026-12-23 18:53:58+00:00,data_psi,pm2_5_ug_m3,psi,1.805077337619268,4.665,False,recent 2026-12-16 18:00 to 2026-12-23 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 18:53:58+00:00,data_ks,humidity_pct,ks,0.29761904761904767,0.675,False,recent 2026-12-16 18:00 to 2026-12-23 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 18:53:58+00:00,data_ks,precip_prob,ks,0.09523809523809523,0.633,False,recent 2026-12-16 18:00 to 2026-12-23 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 18:53:58+00:00,data_ks,pm10_ug_m3,ks,0.40476190476190477,0.788,False,recent 2026-12-16 18:00 to 2026-12-23 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 18:53:58+00:00,model_error_ratio,uv_index,error_ratio,0.4870869168144136,2.295,False,"last 168 h of ledger rows with actuals; 37 hours, validation RMSE 0.1862 from Model Registry metrics of karachi_uv_index v1",none
+2026-12-23 18:53:58+00:00,model_error_ratio,temperature_c,error_ratio,1.066121955979499,1.95,False,"last 168 h of ledger rows with actuals; 37 hours, validation RMSE 1.295 from Model Registry metrics of karachi_temperature_c v1",none
+2026-12-23 18:53:58+00:00,data_psi,precip_mm,psi,0.07080355701741448,1.468,False,recent 2026-12-16 18:00 to 2026-12-23 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 18:53:58+00:00,model_error_ratio,humidity_pct,error_ratio,0.5378532394944132,2.034,False,"last 168 h of ledger rows with actuals; 37 hours, validation RMSE 15.36 from Model Registry metrics of karachi_humidity_pct v2",none
+2026-12-23 18:53:58+00:00,data_ks,wind_speed,ks,0.11309523809523814,0.619,False,recent 2026-12-16 18:00 to 2026-12-23 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 18:53:58+00:00,data_ks,precip_mm,ks,0.0357142857142857,0.357,False,recent 2026-12-16 18:00 to 2026-12-23 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 18:53:58+00:00,data_ks,pm2_5_ug_m3,ks,0.49404761904761896,0.734,False,recent 2026-12-16 18:00 to 2026-12-23 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 18:53:58+00:00,data_ks,temperature_c,ks,0.23809523809523808,0.429,False,recent 2026-12-16 18:00 to 2026-12-23 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 18:53:58+00:00,data_psi,pm10_ug_m3,psi,0.8721243405060526,5.696,False,recent 2026-12-16 18:00 to 2026-12-23 17:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 09:45:41+00:00,model_error_ratio,uv_index,error_ratio,0.5179911419266687,2.295,False,"last 168 h of ledger rows with actuals; 26 hours, validation RMSE 0.1862 from Model Registry metrics of karachi_uv_index v1",none
+2026-12-23 09:45:41+00:00,data_ks,precip_prob,ks,0.1428571428571428,0.633,False,recent 2026-12-16 07:00 to 2026-12-23 06:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 09:45:41+00:00,data_psi,wind_speed,psi,0.1821044418246772,3.3,False,recent 2026-12-16 07:00 to 2026-12-23 06:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 09:45:41+00:00,data_ks,wind_speed,ks,0.11309523809523814,0.619,False,recent 2026-12-16 07:00 to 2026-12-23 06:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 09:45:41+00:00,data_psi,pm2_5_ug_m3,psi,1.113775882047715,4.665,False,recent 2026-12-16 07:00 to 2026-12-23 06:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 09:45:41+00:00,data_ks,uv_index,ks,0.04166666666666674,0.143,False,recent 2026-12-16 07:00 to 2026-12-23 06:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 09:45:41+00:00,data_psi,precip_mm,psi,0.07080355701741448,1.468,False,recent 2026-12-16 07:00 to 2026-12-23 06:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 09:45:41+00:00,data_ks,aqi,ks,0.4642857142857143,0.923,False,recent 2026-12-16 07:00 to 2026-12-23 06:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 09:45:41+00:00,model_error_ratio,aqi,error_ratio,0.8478535808615529,1.959,False,"last 168 h of ledger rows with actuals; 26 hours, validation RMSE 17.08 from Model Registry metrics of karachi_aqi v2",none
+2026-12-23 09:45:41+00:00,model_error_ratio,precip_prob,error_ratio,0.09470118886691646,4.813,False,"last 168 h of ledger rows with actuals; 26 hours, validation RMSE 2.517 from Model Registry metrics of karachi_precip_prob v1",none
+2026-12-23 09:45:41+00:00,data_psi,humidity_pct,psi,0.3466979125909282,3.853,False,recent 2026-12-16 07:00 to 2026-12-23 06:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 09:45:41+00:00,data_psi,temperature_c,psi,0.2830505862880196,2.583,False,recent 2026-12-16 07:00 to 2026-12-23 06:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 09:45:41+00:00,data_psi,precip_prob,psi,0.70877287485417,3.385,False,recent 2026-12-16 07:00 to 2026-12-23 06:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 09:45:41+00:00,model_error_ratio,wind_speed,error_ratio,1.3460677607508704,1.526,False,"last 168 h of ledger rows with actuals; 26 hours, validation RMSE 0.6902 from Model Registry metrics of karachi_wind_speed v2",none
+2026-12-23 09:45:41+00:00,data_ks,wind_dir_sin,ks,0.2619047619047619,0.69,False,recent 2026-12-16 07:00 to 2026-12-23 06:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 09:45:41+00:00,data_psi,wind_dir_cos,psi,0.6450153598591357,3.085,False,recent 2026-12-16 07:00 to 2026-12-23 06:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 09:45:41+00:00,data_ks,pm2_5_ug_m3,ks,0.4464285714285714,0.734,False,recent 2026-12-16 07:00 to 2026-12-23 06:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 09:45:41+00:00,data_ks,pm10_ug_m3,ks,0.38690476190476186,0.788,False,recent 2026-12-16 07:00 to 2026-12-23 06:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 09:45:41+00:00,data_psi,uv_index,psi,0.029244196387916845,0.299,False,recent 2026-12-16 07:00 to 2026-12-23 06:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 09:45:41+00:00,data_psi,aqi,psi,1.959192996725323,9.022,False,recent 2026-12-16 07:00 to 2026-12-23 06:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 09:45:41+00:00,model_error_ratio,temperature_c,error_ratio,1.1082755968275955,1.95,False,"last 168 h of ledger rows with actuals; 26 hours, validation RMSE 1.295 from Model Registry metrics of karachi_temperature_c v1",none
+2026-12-23 09:45:41+00:00,model_error_ratio,precip_mm,error_ratio,0.0,17.427,False,"last 168 h of ledger rows with actuals; 26 hours, validation RMSE 0.01291 from Model Registry metrics of karachi_precip_mm v1",none
+2026-12-23 09:45:41+00:00,data_ks,wind_dir_cos,ks,0.34523809523809523,0.571,False,recent 2026-12-16 07:00 to 2026-12-23 06:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 09:45:41+00:00,data_ks,humidity_pct,ks,0.26785714285714285,0.675,False,recent 2026-12-16 07:00 to 2026-12-23 06:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 09:45:41+00:00,model_error_ratio,wind_dir,error_ratio,1.1783895300498217,1.957,False,"last 168 h of ledger rows with actuals; 26 hours, validation RMSE 55.86 from Model Registry metrics of karachi_wind_dir v3",none
+2026-12-23 09:45:41+00:00,model_error_ratio,humidity_pct,error_ratio,0.6168572901522301,2.034,False,"last 168 h of ledger rows with actuals; 26 hours, validation RMSE 15.36 from Model Registry metrics of karachi_humidity_pct v2",none
+2026-12-23 09:45:41+00:00,data_psi,pm10_ug_m3,psi,0.8353648291254847,5.696,False,recent 2026-12-16 07:00 to 2026-12-23 06:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 09:45:41+00:00,data_psi,wind_dir_sin,psi,0.48243249231787316,4.17,False,recent 2026-12-16 07:00 to 2026-12-23 06:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 09:45:41+00:00,data_ks,temperature_c,ks,0.22023809523809523,0.429,False,recent 2026-12-16 07:00 to 2026-12-23 06:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 09:45:41+00:00,data_ks,precip_mm,ks,0.0357142857142857,0.357,False,recent 2026-12-16 07:00 to 2026-12-23 06:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 01:11:45+00:00,data_ks,precip_prob,ks,0.1428571428571428,0.438,False,recent 2026-12-16 00:00 to 2026-12-22 23:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 01:11:45+00:00,model_error_ratio,wind_dir,error_ratio,,1.901,False,last 168 h of ledger rows with actuals; not enough data: 19 of 24 hours with actuals,none
+2026-12-23 01:11:45+00:00,data_psi,pm2_5_ug_m3,psi,0.7793513098978411,3.448,False,recent 2026-12-16 00:00 to 2026-12-22 23:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 01:11:45+00:00,data_ks,wind_dir_sin,ks,0.25,0.579,False,recent 2026-12-16 00:00 to 2026-12-22 23:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 01:11:45+00:00,data_psi,wind_dir_sin,psi,0.43377376719082966,2.394,False,recent 2026-12-16 00:00 to 2026-12-22 23:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 01:11:45+00:00,data_ks,precip_mm,ks,0.0357142857142857,0.285,False,recent 2026-12-16 00:00 to 2026-12-22 23:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 01:11:45+00:00,model_error_ratio,precip_mm,error_ratio,,10.876,False,last 168 h of ledger rows with actuals; not enough data: 19 of 24 hours with actuals,none
+2026-12-23 01:11:45+00:00,data_ks,temperature_c,ks,0.22619047619047616,0.367,False,recent 2026-12-16 00:00 to 2026-12-22 23:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 01:11:45+00:00,data_ks,wind_speed,ks,0.11309523809523814,0.517,False,recent 2026-12-16 00:00 to 2026-12-22 23:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 01:11:45+00:00,data_psi,precip_prob,psi,0.70877287485417,1.547,False,recent 2026-12-16 00:00 to 2026-12-22 23:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 01:11:45+00:00,data_psi,wind_dir_cos,psi,0.6259577658073621,1.744,False,recent 2026-12-16 00:00 to 2026-12-22 23:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 01:11:45+00:00,data_ks,humidity_pct,ks,0.24999999999999994,0.511,False,recent 2026-12-16 00:00 to 2026-12-22 23:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 01:11:45+00:00,data_ks,pm2_5_ug_m3,ks,0.42261904761904756,0.664,False,recent 2026-12-16 00:00 to 2026-12-22 23:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 01:11:45+00:00,data_psi,wind_speed,psi,0.18955226434379466,2.322,False,recent 2026-12-16 00:00 to 2026-12-22 23:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 01:11:45+00:00,model_error_ratio,temperature_c,error_ratio,,2.036,False,last 168 h of ledger rows with actuals; not enough data: 19 of 24 hours with actuals,none
+2026-12-23 01:11:45+00:00,data_psi,humidity_pct,psi,0.28559014170483826,2.437,False,recent 2026-12-16 00:00 to 2026-12-22 23:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 01:11:45+00:00,model_error_ratio,uv_index,error_ratio,,2.079,False,last 168 h of ledger rows with actuals; not enough data: 19 of 24 hours with actuals,none
+2026-12-23 01:11:45+00:00,data_psi,precip_mm,psi,0.07080355701741448,0.619,False,recent 2026-12-16 00:00 to 2026-12-22 23:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 01:11:45+00:00,data_ks,wind_dir_cos,ks,0.34523809523809523,0.398,False,recent 2026-12-16 00:00 to 2026-12-22 23:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 01:11:45+00:00,model_error_ratio,precip_prob,error_ratio,,4.554,False,last 168 h of ledger rows with actuals; not enough data: 19 of 24 hours with actuals,none
+2026-12-23 01:11:45+00:00,model_error_ratio,aqi,error_ratio,,1.813,False,last 168 h of ledger rows with actuals; not enough data: 19 of 24 hours with actuals,none
+2026-12-23 01:11:45+00:00,data_ks,uv_index,ks,0.04166666666666674,0.118,False,recent 2026-12-16 00:00 to 2026-12-22 23:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 01:11:45+00:00,data_psi,aqi,psi,1.9403898538178004,7.108,False,recent 2026-12-16 00:00 to 2026-12-22 23:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 01:11:45+00:00,data_psi,pm10_ug_m3,psi,0.7395126705631048,4.49,False,recent 2026-12-16 00:00 to 2026-12-22 23:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 01:11:45+00:00,data_psi,uv_index,psi,0.02354370665448104,0.154,False,recent 2026-12-16 00:00 to 2026-12-22 23:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 01:11:45+00:00,data_ks,aqi,ks,0.4226190476190476,0.883,False,recent 2026-12-16 00:00 to 2026-12-22 23:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 01:11:45+00:00,model_error_ratio,wind_speed,error_ratio,,1.444,False,last 168 h of ledger rows with actuals; not enough data: 19 of 24 hours with actuals,none
+2026-12-23 01:11:45+00:00,data_ks,pm10_ug_m3,ks,0.34523809523809523,0.729,False,recent 2026-12-16 00:00 to 2026-12-22 23:00 UTC (168 h) vs the 168 h before,none
+2026-12-23 01:11:45+00:00,model_error_ratio,humidity_pct,error_ratio,,1.958,False,last 168 h of ledger rows with actuals; not enough data: 19 of 24 hours with actuals,none
+2026-12-23 01:11:45+00:00,data_psi,temperature_c,psi,0.3018123658815759,1.641,False,recent 2026-12-16 00:00 to 2026-12-22 23:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 19:01:31+00:00,model_error_ratio,precip_mm,error_ratio,,10.876,False,last 168 h of ledger rows with actuals; not enough data: 12 of 24 hours with actuals,none
+2026-12-22 19:01:31+00:00,data_psi,uv_index,psi,0.02354370665448104,0.154,False,recent 2026-12-15 17:00 to 2026-12-22 16:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 19:01:31+00:00,data_psi,pm10_ug_m3,psi,0.7753593463700958,4.49,False,recent 2026-12-15 17:00 to 2026-12-22 16:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 19:01:31+00:00,data_psi,pm2_5_ug_m3,psi,0.6593591857269812,3.448,False,recent 2026-12-15 17:00 to 2026-12-22 16:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 19:01:31+00:00,data_psi,wind_dir_sin,psi,0.2599483937882538,2.394,False,recent 2026-12-15 17:00 to 2026-12-22 16:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 19:01:31+00:00,data_ks,precip_mm,ks,0.0357142857142857,0.285,False,recent 2026-12-15 17:00 to 2026-12-22 16:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 19:01:31+00:00,data_psi,wind_speed,psi,0.28512418076670043,2.322,False,recent 2026-12-15 17:00 to 2026-12-22 16:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 19:01:31+00:00,model_error_ratio,uv_index,error_ratio,,2.079,False,last 168 h of ledger rows with actuals; not enough data: 12 of 24 hours with actuals,none
+2026-12-22 19:01:31+00:00,model_error_ratio,precip_prob,error_ratio,,4.554,False,last 168 h of ledger rows with actuals; not enough data: 12 of 24 hours with actuals,none
+2026-12-22 19:01:31+00:00,data_ks,temperature_c,ks,0.22023809523809518,0.367,False,recent 2026-12-15 17:00 to 2026-12-22 16:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 19:01:31+00:00,data_ks,uv_index,ks,0.04166666666666674,0.118,False,recent 2026-12-15 17:00 to 2026-12-22 16:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 19:01:31+00:00,data_ks,wind_speed,ks,0.18452380952380948,0.517,False,recent 2026-12-15 17:00 to 2026-12-22 16:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 19:01:31+00:00,data_ks,pm2_5_ug_m3,ks,0.3869047619047619,0.664,False,recent 2026-12-15 17:00 to 2026-12-22 16:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 19:01:31+00:00,data_ks,pm10_ug_m3,ks,0.3214285714285715,0.729,False,recent 2026-12-15 17:00 to 2026-12-22 16:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 19:01:31+00:00,data_psi,precip_mm,psi,0.07080355701741448,0.619,False,recent 2026-12-15 17:00 to 2026-12-22 16:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 19:01:31+00:00,data_psi,precip_prob,psi,0.70877287485417,1.547,False,recent 2026-12-15 17:00 to 2026-12-22 16:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 19:01:31+00:00,model_error_ratio,aqi,error_ratio,,1.813,False,last 168 h of ledger rows with actuals; not enough data: 12 of 24 hours with actuals,none
+2026-12-22 19:01:31+00:00,data_psi,temperature_c,psi,0.2992950108859549,1.641,False,recent 2026-12-15 17:00 to 2026-12-22 16:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 19:01:31+00:00,data_ks,wind_dir_sin,ks,0.1726190476190476,0.579,False,recent 2026-12-15 17:00 to 2026-12-22 16:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 19:01:31+00:00,data_psi,wind_dir_cos,psi,0.4646861999440227,1.744,False,recent 2026-12-15 17:00 to 2026-12-22 16:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 19:01:31+00:00,data_ks,aqi,ks,0.41666666666666663,0.883,False,recent 2026-12-15 17:00 to 2026-12-22 16:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 19:01:31+00:00,model_error_ratio,wind_speed,error_ratio,,1.444,False,last 168 h of ledger rows with actuals; not enough data: 12 of 24 hours with actuals,none
+2026-12-22 19:01:31+00:00,model_error_ratio,humidity_pct,error_ratio,,1.958,False,last 168 h of ledger rows with actuals; not enough data: 12 of 24 hours with actuals,none
+2026-12-22 19:01:31+00:00,data_psi,aqi,psi,1.7003903312720794,7.108,False,recent 2026-12-15 17:00 to 2026-12-22 16:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 19:01:31+00:00,data_ks,wind_dir_cos,ks,0.2797619047619047,0.398,False,recent 2026-12-15 17:00 to 2026-12-22 16:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 19:01:31+00:00,model_error_ratio,wind_dir,error_ratio,,1.901,False,last 168 h of ledger rows with actuals; not enough data: 12 of 24 hours with actuals,none
+2026-12-22 19:01:31+00:00,data_psi,humidity_pct,psi,0.31311193942841714,2.437,False,recent 2026-12-15 17:00 to 2026-12-22 16:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 19:01:31+00:00,data_ks,humidity_pct,ks,0.20833333333333331,0.511,False,recent 2026-12-15 17:00 to 2026-12-22 16:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 19:01:31+00:00,data_ks,precip_prob,ks,0.1428571428571428,0.438,False,recent 2026-12-15 17:00 to 2026-12-22 16:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 19:01:31+00:00,model_error_ratio,temperature_c,error_ratio,,2.036,False,last 168 h of ledger rows with actuals; not enough data: 12 of 24 hours with actuals,none
+2026-12-22 09:24:18+00:00,data_ks,pm10_ug_m3,ks,0.30952380952380953,0.729,False,recent 2026-12-15 10:00 to 2026-12-22 09:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 09:24:18+00:00,data_psi,wind_dir_cos,psi,0.4943377137389662,1.744,False,recent 2026-12-15 10:00 to 2026-12-22 09:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 09:24:18+00:00,data_ks,precip_mm,ks,0.0357142857142857,0.285,False,recent 2026-12-15 10:00 to 2026-12-22 09:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 09:24:18+00:00,data_ks,pm2_5_ug_m3,ks,0.36309523809523814,0.664,False,recent 2026-12-15 10:00 to 2026-12-22 09:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 09:24:18+00:00,model_error_ratio,aqi,error_ratio,,1.813,False,last 168 h of ledger rows with actuals; not enough data: 5 of 24 hours with actuals,none
+2026-12-22 09:24:18+00:00,data_psi,wind_dir_sin,psi,0.41537118539562135,2.394,False,recent 2026-12-15 10:00 to 2026-12-22 09:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 09:24:18+00:00,data_psi,temperature_c,psi,0.26706913502416174,1.641,False,recent 2026-12-15 10:00 to 2026-12-22 09:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 09:24:18+00:00,data_psi,uv_index,psi,0.036964885265094026,0.154,False,recent 2026-12-15 10:00 to 2026-12-22 09:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 09:24:18+00:00,data_ks,uv_index,ks,0.04166666666666674,0.118,False,recent 2026-12-15 10:00 to 2026-12-22 09:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 09:24:18+00:00,data_ks,temperature_c,ks,0.20238095238095238,0.367,False,recent 2026-12-15 10:00 to 2026-12-22 09:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 09:24:18+00:00,data_psi,pm10_ug_m3,psi,0.6773035917662262,4.49,False,recent 2026-12-15 10:00 to 2026-12-22 09:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 09:24:18+00:00,data_ks,wind_dir_cos,ks,0.24999999999999994,0.398,False,recent 2026-12-15 10:00 to 2026-12-22 09:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 09:24:18+00:00,data_psi,humidity_pct,psi,0.24162999927226142,2.437,False,recent 2026-12-15 10:00 to 2026-12-22 09:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 09:24:18+00:00,data_psi,precip_mm,psi,0.07080355701741448,0.619,False,recent 2026-12-15 10:00 to 2026-12-22 09:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 09:24:18+00:00,model_error_ratio,temperature_c,error_ratio,,2.036,False,last 168 h of ledger rows with actuals; not enough data: 5 of 24 hours with actuals,none
+2026-12-22 09:24:18+00:00,model_error_ratio,precip_mm,error_ratio,,10.876,False,last 168 h of ledger rows with actuals; not enough data: 5 of 24 hours with actuals,none
+2026-12-22 09:24:18+00:00,data_psi,precip_prob,psi,0.8072626141747087,1.547,False,recent 2026-12-15 10:00 to 2026-12-22 09:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 09:24:18+00:00,model_error_ratio,wind_speed,error_ratio,,1.444,False,last 168 h of ledger rows with actuals; not enough data: 5 of 24 hours with actuals,none
+2026-12-22 09:24:18+00:00,data_psi,wind_speed,psi,0.31430746073064353,2.322,False,recent 2026-12-15 10:00 to 2026-12-22 09:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 09:24:18+00:00,model_error_ratio,uv_index,error_ratio,,2.079,False,last 168 h of ledger rows with actuals; not enough data: 5 of 24 hours with actuals,none
+2026-12-22 09:24:18+00:00,data_ks,precip_prob,ks,0.15476190476190477,0.438,False,recent 2026-12-15 10:00 to 2026-12-22 09:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 09:24:18+00:00,model_error_ratio,humidity_pct,error_ratio,,1.958,False,last 168 h of ledger rows with actuals; not enough data: 5 of 24 hours with actuals,none
+2026-12-22 09:24:18+00:00,model_error_ratio,wind_dir,error_ratio,,1.901,False,last 168 h of ledger rows with actuals; not enough data: 5 of 24 hours with actuals,none
+2026-12-22 09:24:18+00:00,data_ks,wind_dir_sin,ks,0.19642857142857145,0.579,False,recent 2026-12-15 10:00 to 2026-12-22 09:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 09:24:18+00:00,data_ks,wind_speed,ks,0.19047619047619047,0.517,False,recent 2026-12-15 10:00 to 2026-12-22 09:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 09:24:18+00:00,model_error_ratio,precip_prob,error_ratio,,4.554,False,last 168 h of ledger rows with actuals; not enough data: 5 of 24 hours with actuals,none
+2026-12-22 09:24:18+00:00,data_ks,humidity_pct,ks,0.18452380952380948,0.511,False,recent 2026-12-15 10:00 to 2026-12-22 09:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 09:24:18+00:00,data_psi,aqi,psi,1.8906708769492044,7.108,False,recent 2026-12-15 10:00 to 2026-12-22 09:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 09:24:18+00:00,data_psi,pm2_5_ug_m3,psi,0.8572337247627866,3.448,False,recent 2026-12-15 10:00 to 2026-12-22 09:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 09:24:18+00:00,data_ks,aqi,ks,0.45833333333333337,0.883,False,recent 2026-12-15 10:00 to 2026-12-22 09:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 08:40:19+00:00,data_ks,precip_mm,ks,0.0357142857142857,0.285,False,recent 2026-12-15 05:00 to 2026-12-22 04:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 08:40:19+00:00,model_error_ratio,temperature_c,error_ratio,,2.036,False,last 168 h of ledger rows with actuals; not enough data: 0 of 24 hours with actuals,none
+2026-12-22 08:40:19+00:00,data_psi,wind_dir_sin,psi,0.41278208150161205,2.394,False,recent 2026-12-15 05:00 to 2026-12-22 04:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 08:40:19+00:00,data_psi,precip_prob,psi,0.8745413447857212,1.547,False,recent 2026-12-15 05:00 to 2026-12-22 04:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 08:40:19+00:00,model_error_ratio,wind_dir,error_ratio,,1.901,False,last 168 h of ledger rows with actuals; not enough data: 0 of 24 hours with actuals,none
+2026-12-22 08:40:19+00:00,model_error_ratio,uv_index,error_ratio,,2.079,False,last 168 h of ledger rows with actuals; not enough data: 0 of 24 hours with actuals,none
+2026-12-22 08:40:19+00:00,data_ks,pm10_ug_m3,ks,0.33928571428571425,0.729,False,recent 2026-12-15 05:00 to 2026-12-22 04:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 08:40:19+00:00,data_psi,humidity_pct,psi,0.2629719440720274,2.437,False,recent 2026-12-15 05:00 to 2026-12-22 04:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 08:40:19+00:00,data_psi,pm2_5_ug_m3,psi,0.8515960871220771,3.448,False,recent 2026-12-15 05:00 to 2026-12-22 04:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 08:40:19+00:00,data_ks,temperature_c,ks,0.1964285714285714,0.367,False,recent 2026-12-15 05:00 to 2026-12-22 04:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 08:40:19+00:00,data_ks,wind_speed,ks,0.19047619047619047,0.517,False,recent 2026-12-15 05:00 to 2026-12-22 04:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 08:40:19+00:00,data_psi,uv_index,psi,0.03274366388478615,0.154,False,recent 2026-12-15 05:00 to 2026-12-22 04:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 08:40:19+00:00,data_psi,wind_speed,psi,0.3619262364599416,2.322,False,recent 2026-12-15 05:00 to 2026-12-22 04:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 08:40:19+00:00,data_psi,pm10_ug_m3,psi,0.7871718896622455,4.49,False,recent 2026-12-15 05:00 to 2026-12-22 04:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 08:40:19+00:00,model_error_ratio,wind_speed,error_ratio,,1.444,False,last 168 h of ledger rows with actuals; not enough data: 0 of 24 hours with actuals,none
+2026-12-22 08:40:19+00:00,data_psi,precip_mm,psi,0.07080355701741448,0.619,False,recent 2026-12-15 05:00 to 2026-12-22 04:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 08:40:19+00:00,data_ks,precip_prob,ks,0.17261904761904756,0.438,False,recent 2026-12-15 05:00 to 2026-12-22 04:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 08:40:19+00:00,data_ks,wind_dir_cos,ks,0.22619047619047616,0.398,False,recent 2026-12-15 05:00 to 2026-12-22 04:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 08:40:19+00:00,model_error_ratio,precip_prob,error_ratio,,4.554,False,last 168 h of ledger rows with actuals; not enough data: 0 of 24 hours with actuals,none
+2026-12-22 08:40:19+00:00,model_error_ratio,humidity_pct,error_ratio,,1.958,False,last 168 h of ledger rows with actuals; not enough data: 0 of 24 hours with actuals,none
+2026-12-22 08:40:19+00:00,data_ks,aqi,ks,0.48809523809523814,0.883,False,recent 2026-12-15 05:00 to 2026-12-22 04:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 08:40:19+00:00,data_ks,pm2_5_ug_m3,ks,0.36309523809523814,0.664,False,recent 2026-12-15 05:00 to 2026-12-22 04:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 08:40:19+00:00,data_psi,temperature_c,psi,0.3140733322811604,1.641,False,recent 2026-12-15 05:00 to 2026-12-22 04:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 08:40:19+00:00,data_psi,wind_dir_cos,psi,0.4463046098336462,1.744,False,recent 2026-12-15 05:00 to 2026-12-22 04:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 08:40:19+00:00,data_psi,aqi,psi,1.8485211911337696,7.108,False,recent 2026-12-15 05:00 to 2026-12-22 04:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 08:40:19+00:00,model_error_ratio,precip_mm,error_ratio,,10.876,False,last 168 h of ledger rows with actuals; not enough data: 0 of 24 hours with actuals,none
+2026-12-22 08:40:19+00:00,data_ks,humidity_pct,ks,0.21428571428571425,0.511,False,recent 2026-12-15 05:00 to 2026-12-22 04:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 08:40:19+00:00,data_ks,wind_dir_sin,ks,0.22023809523809523,0.579,False,recent 2026-12-15 05:00 to 2026-12-22 04:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 08:40:19+00:00,data_ks,uv_index,ks,0.029761904761904767,0.118,False,recent 2026-12-15 05:00 to 2026-12-22 04:00 UTC (168 h) vs the 168 h before,none
+2026-12-22 08:40:19+00:00,model_error_ratio,aqi,error_ratio,,1.813,False,last 168 h of ledger rows with actuals; not enough data: 0 of 24 hours with actuals,none
