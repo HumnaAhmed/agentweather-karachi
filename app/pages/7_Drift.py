@@ -74,8 +74,8 @@ else:
                 "Not enough data: the model check was skipped for this row and has no statistic. "
                 "It needs "
                 + (" and ".join(sorted(needs)) if needs else "a minimum number of hours with actuals")
-                + " in the ledger (a provisional minimum). Each row's own count is in the "
-                "window text below."
+                + " in the ledger (a provisional minimum). In degraded mode the model check "
+                "is skipped on purpose. Each row's own count is in the window text below."
             )
     others = latest.loc[~latest["kind"].isin(KINDS)]
     if not others.empty:

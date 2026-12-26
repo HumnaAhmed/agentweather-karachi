@@ -58,7 +58,9 @@ and reasons, and every dashboard page shows a banner.
 
 ## Limits
 
-- The ledger gets no rows, so "Past forecasts against what happened" stops moving.
+- The ledger gets no rows from degraded runs. "Past forecasts against what happened"
+  first moves forward to about the last hours covered by the 23 December forecasts,
+  as their actual values arrive, and then stops.
 - The model table comes from the Model Registry as before; explanations are not
   recomputed.
 - Model drift of the outage period can only be checked after the rows are replayed.

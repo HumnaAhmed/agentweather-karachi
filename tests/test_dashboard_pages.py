@@ -211,6 +211,7 @@ def test_drift_page_shows_threshold_triggered_and_the_not_enough_data_note(monke
     assert model["Triggered"].tolist() == ["not checked"]
     body = text(test)
     assert "Not enough data" in body and "24 hours with actuals" in body
+    assert "skipped on purpose" in body
     assert test.metric[0].value == "1" and test.metric[2].value == "1"
 
 
