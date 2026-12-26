@@ -62,6 +62,7 @@ def test_failed_writes_are_named_with_their_rows_in_the_summary():
     text = run_agents.summary_text(final, deps.log.counts(), writes, 5.0, False)
     assert "WRITES FAILED for: forecast_ledger (264 rows)" in text
     assert "264 row(s) were kept in logs/" in text
+    assert "artifact unsent-logs, kept for 7 days" in text and "are lost" not in text
     ok = run_agents.summary_text(final, deps.log.counts(), {"drift_log": (30, True, 2.0)}, 5.0, False)
     assert "WRITES FAILED" not in ok
 

@@ -73,8 +73,8 @@ def summary_text(final: dict, log_counts: dict, writes: dict, seconds: float, dr
         kept = sum(failed.values())
         lines.append(
             f"- WRITES FAILED for: {', '.join(f'{name} ({rows} rows)' for name, rows in failed.items())}. "
-            f"{kept} row(s) were kept in logs/ on this machine; on a GitHub runner they are lost "
-            "unless the workflow uploads the folder.")
+            f"{kept} row(s) were kept in logs/. On a GitHub runner the workflow uploads that "
+            "folder as the artifact unsent-logs, kept for 7 days.")
     drift = triggered_drift(final)
     if drift:
         lines.append("- Drift triggered: " + "; ".join(drift) + ".")
