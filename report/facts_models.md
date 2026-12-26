@@ -27,7 +27,7 @@ All from `docs/eda_findings.md`. Data: 17,610 hourly rows, 10 December 2024 00:0
 - Modelling decisions named there: two-step model for zero-inflated rain; hour-of-day terms and 24-hour lags; month terms; sine and cosine for wind direction; PM2.5 history as input.
 - Figures: `docs/eda/`.
 - Baseline figures in `docs/eda_findings.md`: value-now definition (value at time t for t+24h), recomputed on 26 December 2026 over 3,485 rows from 17 July to 9 December 2026. MAE over hourly standard deviation: uv_index 0.09, temperature_c 0.21, precip_mm 0.30, precip_prob 0.32, humidity_pct 0.33, aqi 0.46, wind_speed 0.54.
-- **Caveat:** the old definition (value 48 hours before the forecast time) remains in `scripts/run_eda.py`, `docs/eda/results.json` and the `baseline_vs_variability` figure, so that figure must not be used in the report.
+- **Note:** the `baseline_vs_variability` figure was regenerated with the value-now definition on 26 December 2026.
 
 ## Section 6: models and evaluation (static study)
 
