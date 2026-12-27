@@ -3,7 +3,7 @@
 The thresholds in use are set in `src/agentweather/agents/drift_config.py`. They
 were chosen by Humna on 23 December 2026 from
 `docs/drift_thresholds_agent_windows.md` (the agent's own windows), not from the
-week-by-week numbers below. Humna's written justification is to be added. The
+week-by-week numbers below. Humna's written justification is in the last section, Humna's choice. The
 functions are in `agentweather/drift.py`; the numbers below come from
 `python scripts/drift_explore.py`.
 
@@ -127,3 +127,17 @@ Points to weigh when choosing:
 - The error ratio is closest to what matters (are forecasts getting worse), but
   should be recalculated from the champions' own errors once the ledger has
   enough actual values.
+
+## Humna's choice
+
+Why not the usual PSI limit of 0.25: in my week-by-week check of the two-year history, PSI went above 0.25 in 65.5% of the checks, and every one of the 103 weeks had at least one variable above it. This is because two weeks can have different weather even under normal conditions, so a higher PSI does not always mean there is a real problem.
+
+Data drift: the agent compares the last 168 hours with the 168 hours before, every 3 hours. I used each variable's own p99 as the limit (alarms on 15.4% of days for PSI and 13.7% for KS) because weather changes on its own, so data drift is only a signal, not a reason to retrain by itself.
+
+Model drift: I used each variable's own p95 for the error ratio (alarms on 27.5% of days, counting all eight targets including the two rain targets, measured with a naive-forecast stand-in) because this measure directly shows whether the forecast is getting worse, so I want it to be more sensitive. A false alarm costs only the time needed to train a new model, and the new model is used only if its validation error is more than 2% lower than the current model's.
+
+Rain ratios: rain ratios are only logged, not used as triggers, because most weeks have very little rain, which makes the ratio unstable and unreliable.
+
+What I do not know: the history has no labelled drift, so these are alarm rates, not real false-alarm or miss rates. The p95 and p99 limits were taken from the same data they are tested on, so the actual alarm rate on new data could be higher. I will recompute the error ratio from the champions' own errors once the ledger has enough actual values.
+
+Training on drift: training on drift is switched off for now (DRIFT_TRAIN_ENABLED = False). Training and writing need Hopsworks compute, and the free-tier budget is used up at the moment. I will switch it on after the budget is available again and I have checked a normal-mode run.
