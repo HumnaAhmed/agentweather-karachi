@@ -166,8 +166,9 @@ job's `GITHUB_TOKEN` (`actions: write` on that job only).
 ## Can a job start another workflow with GITHUB_TOKEN?
 
 Yes, with `permissions: actions: write` on the job, and `workflow_dispatch` is
-the event to use. Not run yet: no workflow of this project has dispatched
-another.
+the event to use. Run on 23 December 2026: Agents run 51298150550 (started by hand
+with `test_dispatch`, which only runs `train_on_drift`) started Daily training
+run 51298187325, and both succeeded.
 
 - "workflow_dispatch and repository_dispatch events always create workflow
   runs", under "Triggering a workflow from a workflow" in

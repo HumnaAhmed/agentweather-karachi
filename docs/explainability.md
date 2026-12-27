@@ -145,7 +145,12 @@ forests and hurdle 0.4 to 3 s) and 54 s in an earlier dry run; the difference wa
 not investigated.
 
 `.github/workflows/explain.yml` runs `scripts/compute_explanations.py` with
-`--group train --group explain` and a 40 minute limit. It has not been run yet.
+`--group train --group explain` and a 40 minute limit. It has been run by hand
+twice, both successfully, on 23 December 2026: a dry run (run 51288186594, 08:36
+UTC) and a writing run (run 51288365625, 08:38 UTC). The published SHAP and LIME
+charts for `aqi`, `temperature_c`, `wind_speed` and `wind_dir` explain an older
+model version than the current champion (checked 27 December 2026); they will be
+refreshed after the Hopsworks budget resets.
 For now it has manual dispatch only (`dry_run` is on by default); the daily
 04:37 UTC cron line is commented out until a manual dry run and one real run have
 worked. The runner time is estimated, not measured.
