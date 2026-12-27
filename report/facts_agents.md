@@ -100,7 +100,7 @@ ratio each target's own p95. VERIFIED, `agents/drift_config.py:31-71`,
 | pm2_5_ug_m3 | 4.665 | 0.734 | none |
 | pm10_ug_m3 | 5.696 | 0.788 | none |
 
-- Humna's written justification: TODO, `docs/drift_thresholds.md:5-6`
+- Humna's written justification: written, in `docs/drift_thresholds.md`, section "Humna's choice"
 - History used: 17,624 hourly rows to 14 December; checks every 3 hours gave 5,763 check times, strongly correlated. VERIFIED, `docs/drift_thresholds_agent_windows.md:7-8`
 - Set C (p99) would have alarmed on 15.4% of days for PSI and 13.7% for KS; no labelled drift, so these are alarm rates, not error rates. VERIFIED, `docs/drift_thresholds_agent_windows.md:59-66`
 - The usual PSI cut-off of 0.25 is exceeded in 65.5% of week-to-week checks here. VERIFIED, `docs/drift_thresholds.md:94-96`
@@ -110,7 +110,7 @@ ratio each target's own p95. VERIFIED, `agents/drift_config.py:31-71`,
 - `DRIFT_TRAIN_ENABLED = False`: drift is logged, `train_needed` is never set. VERIFIED, `agents/drift_config.py:12`, `agents/drift_agent.py:87-99`
 - If on: `train_needed` unless a request was logged in the last 24 h; job `train_on_drift` then starts `train.yml`. VERIFIED, `agents/drift_agent.py:100-107`, `.github/workflows/agents.yml:77-93`
 - Live dispatch test, 23 December: Agents run `51298150550` (09:29:02 UTC, `test_dispatch`, commit `9b77b6e`) succeeded, job `train_on_drift` succeeded and `agents` was skipped; Daily training run `51298187325` started by `workflow_dispatch` 12 s later and succeeded. VERIFIED, GitHub run list
-- `docs/agents.md:166-170` still says no workflow has dispatched another; that is out of date
+- `docs/agents.md:166-170` said no workflow had dispatched another; fixed in commit `2221d5d`
 
 ## 10. Alerts
 
@@ -143,7 +143,7 @@ Levels info, warning, severe; lowest value of each. VERIFIED, `alerts.py:18-29`,
 - Other LSTM targets: TODO, not measured
 - LIME R squared: 0.70 to 0.95 LSTM, 0.77 to 0.99 forests, 0.50 hurdle. VERIFIED as recorded, `docs/explainability.md:74-76`
 - The published explanations have origin 2026-12-23 06:00 UTC. They explain `aqi` v1, `temperature_c` v1, `wind_speed` v1 and `wind_dir` v3, while the registry table shows v2, v2, v2 and v4: four of eight are for older models. VERIFIED from `explanations.csv` and `model_table.csv` on the branch
-- `explain.yml` is manual only; two manual runs succeeded on 23 December. VERIFIED as recorded, `docs/pipeline_log.md:665`. `docs/explainability.md:148` ("not been run") is out of date
+- `explain.yml` is manual only; two manual runs succeeded on 23 December. VERIFIED as recorded, `docs/pipeline_log.md:665`. `docs/explainability.md:148` said it had not been run; fixed in commit `2221d5d`
 
 ## 12. Dashboard and deployment
 
