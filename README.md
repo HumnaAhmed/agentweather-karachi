@@ -29,7 +29,7 @@ need an API key for the public endpoint.
 
 ## Dashboard
 
-Public dashboard: _link to be added after deployment_.
+Public dashboard: https://agentweather--karachi.streamlit.app (it shows data from a public snapshot; while the Hopsworks free-tier budget is used up it shows a "Degraded mode" banner).
 
 A Streamlit dashboard shows the forecast, the weather report, agent activity,
 EDA, model performance, explanations and drift. Weather data by
@@ -58,8 +58,10 @@ It prints the row count and column names only.
 | Hourly ingestion | `.github/workflows/ingest.yml` | minutes 17 and 47 of every hour | Writes new hourly data to the Feature Store |
 | Daily training | `.github/workflows/train.yml` | 02:23 and 14:23 | Trains models and registers better ones; see [docs/training.md](docs/training.md) |
 | Agents | `.github/workflows/agents.yml` | every 3 hours at minute 7 | Forecast, alerts, weather report and drift; see [docs/agents.md](docs/agents.md) |
+| Publish dashboard data | `.github/workflows/publish_dashboard_data.yml` | after a successful Hourly ingestion, Agents, Explanations or Daily training run, and by hand | Writes the public snapshot to the branch `dashboard-data` |
+| Explanations | `.github/workflows/explain.yml` | manual only for now | Computes SHAP and LIME explanations of the champion models; see [docs/explainability.md](docs/explainability.md) |
 
-Both can also be started manually.
+Ingestion, training and agents can also be started manually.
 
 ## Hourly ingestion
 
