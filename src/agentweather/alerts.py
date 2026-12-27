@@ -1,6 +1,6 @@
 """Alert rules over a 24 hour forecast. Pure functions, no LLM.
 
-Every threshold is proposed, to be confirmed by Humna. docs/alert_rules.md says
+Every threshold is confirmed by Humna on 27 December 2026. docs/alert_rules.md says
 where each number comes from.
 """
 

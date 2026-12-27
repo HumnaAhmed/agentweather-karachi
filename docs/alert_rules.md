@@ -5,19 +5,19 @@
 one alert, at the highest level reached; its hours run from the first to the
 last hour at or above that level's limit, and may include quieter hours between.
 
-**Every threshold below is proposed, to be confirmed by Humna.**
+**Every threshold below is confirmed by Humna on 27 December 2026.**
 
 ## Thresholds
 
 | Rule | Unit | info | warning | severe | Basis | Status |
 |---|---|---:|---:|---:|---|---|
-| Air quality | US AQI | 101 | 151 | 201 | US EPA band starts | proposed, to be confirmed by Humna |
-| UV | index | 6 | 8 | 11 | High, Very High, Extreme | proposed, to be confirmed by Humna |
-| Heat | C, at or above | 34.6 | 35.7 | 37.3 | p90, p95, p99 of daily maxima | proposed, to be confirmed by Humna |
-| Cold | C, at or below | 15.2 | 14.5 | 12.6 | p10, p5, p1 of daily minima | proposed, to be confirmed by Humna |
-| Strong wind | m/s | 5.5 | 5.9 | 6.5 | p90, p95, p99 of daily maxima | proposed, to be confirmed by Humna |
-| Heavy rain | mm in one hour | 1.0 | 7.0 | 15.0 | p95, p99, p99.9 of wet hours | proposed, to be confirmed by Humna |
-| Heavy rain, also needed | probability, % | 64 | 64 | 64 | p25 of hours with 1 mm or more | proposed, to be confirmed by Humna |
+| Air quality | US AQI | 101 | 151 | 201 | US EPA band starts | confirmed by Humna on 27 December 2026 |
+| UV | index | 6 | 8 | 11 | High, Very High, Extreme | confirmed by Humna on 27 December 2026 |
+| Heat | C, at or above | 34.6 | 35.7 | 37.3 | p90, p95, p99 of daily maxima | confirmed by Humna on 27 December 2026 |
+| Cold | C, at or below | 15.2 | 14.5 | 12.6 | p10, p5, p1 of daily minima | confirmed by Humna on 27 December 2026 |
+| Strong wind | m/s | 5.5 | 5.9 | 6.5 | p90, p95, p99 of daily maxima | confirmed by Humna on 27 December 2026 |
+| Heavy rain | mm in one hour | 1.0 | 7.0 | 15.0 | p95, p99, p99.9 of wet hours | confirmed by Humna on 27 December 2026 |
+| Heavy rain, also needed | probability, % | 64 | 64 | 64 | p25 of hours with 1 mm or more | confirmed by Humna on 27 December 2026 |
 
 Wind speed is in metres per second (`wind_speed_unit=ms` in
 `sources/open_meteo.py`). AQI and UV values are rounded to a whole number first.
@@ -40,7 +40,7 @@ Outdoor workers: ...
 - Without a model: the public line holds the level, reason and hours, then fixed
   advice; the other two lines are fixed advice. The sentences are in `ADVICE` in
   `src/agentweather/alerts.py`, one set per rule and level. They are general care
-  written for this project, **proposed, to be confirmed by Humna**, not medical
+  written for this project, **confirmed by Humna on 27 December 2026**, not medical
   advice from a health authority.
 - Alerts recorded before this change have one line.
 - The model call is limited to 1024 tokens, reasoning included, so a run with

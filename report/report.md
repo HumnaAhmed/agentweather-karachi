@@ -258,7 +258,7 @@ Snapshot exported 2026-12-24T01:29:52 UTC (`docs/agent_performance.md`). Conside
 - `scripts/alert_thresholds.py`
 
 ### Numbers to quote
-All limits in `docs/alert_rules.md` are still marked "proposed, to be confirmed by Humna".
+All limits in `docs/alert_rules.md` are marked "confirmed by Humna on 27 December 2026".
 - [ ] US AQI 101 / 151 / 201; UV 6 / 8 / 11 (`docs/alert_rules.md`)
 - [ ] Heat 34.6 / 35.7 / 37.3 C; cold 15.2 / 14.5 / 12.6 C (`docs/alert_rules.md`)
 - [ ] Wind 5.5 / 5.9 / 6.5 m/s (`docs/alert_rules.md`)
