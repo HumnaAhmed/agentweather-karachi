@@ -141,7 +141,7 @@ A normal run makes up to 6 writes (`forecast_ledger`,
 Measured, 22 December 2026, local: 6 writes of 106 to 124 s each, whole run 812 s;
 a `--dry-run` took 145 s. The workflow (`.github/workflows/agents.yml`, pushed in
 commit 95e4548) is in use. Its schedule is `7 */3 * * *` (every 3 hours at minute 7),
-and it can also be started by hand. Reason: to be written by Humna.
+and it can also be started by hand. The agents run every 3 hours, not every hour, because each run took about 11 to 14 minutes in normal mode (based on the GitHub Actions run list) and uses Hopsworks computing resources. In degraded mode, runs took only 3 to 4 minutes. Ingestion is scheduled every hour, so new data is normally available every hour. I also considered Groq limits: 10 requests per minute and 100 requests per day, according to the documentation. The mentor accepted this schedule on 28 December 2026 as a design decision. The trade-off is that forecasts can be older than 3 hours: GitHub can start scheduled runs late or skip them, and between 26 and 28 December 2026 it started the scheduled agent runs 4 to 10 hours apart (7 runs in about 41 hours instead of about 14), so the dashboard forecast was up to about 10 hours old; the dashboard warns after 8 hours.
 It runs independently of ingestion: no workflow triggers it or waits for another,
 so it works on whatever data ingestion (minutes 17 and 47) and training (23 past 02
 and 14) have stored by then. Extra training on drift is currently switched off
