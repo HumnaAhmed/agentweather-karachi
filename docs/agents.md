@@ -152,6 +152,45 @@ job `train_on_drift` runs only when the agents job outputs `train_needed=true`
 and it is not a dry run; it starts `train.yml` with `gh workflow run` and the
 job's `GITHUB_TOKEN` (`actions: write` on that job only).
 
+## External timer
+
+Reported by Humna, 28 December 2026. **VERIFIED** marks what was read in
+`.github/workflows/agents.yml`; **NOT VERIFIED** marks what the repository does
+not show.
+
+- Why: between 26 and 28 December 2026 GitHub started the scheduled agent runs
+  4 to 10 hours apart (7 runs in about 41 hours instead of about 14). GitHub's
+  troubleshooting documentation says scheduled events can be delayed and some
+  may be dropped under high load (documentation not re-read here).
+- A timer on cron-job.org starts `agents.yml` through the GitHub REST
+  `workflow_dispatch` endpoint (POST, body `{"ref":"main"}`) every 3 hours at
+  minute 7, Asia/Karachi time: 19:07, 22:07, 01:07 UTC and so on. NOT VERIFIED
+  (cron-job.org settings, reported by Humna, not visible in the repository)
+- The workflow accepts `workflow_dispatch`, and with no inputs `dry_run` and
+  `test_dispatch` are false, so a timer run is a normal run. VERIFIED
+- The GitHub schedule (`7 */3 * * *`: 00:07, 03:07 UTC and so on) stays as a
+  backup. VERIFIED
+- The two schedules do not coincide; together they can start a run every 1 to 2
+  hours. In normal mode that could roughly double the runs per day (up to 16
+  instead of 8) and the Hopsworks compute they use. Plan, not done yet: before
+  normal mode resumes, keep only one of the two schedules.
+- Timer runs appear in GitHub Actions as `workflow_dispatch`, like runs started
+  by hand.
+- The timer uses a fine-grained access token limited to this repository, with
+  Actions read and write permission. It is stored only in the timer service,
+  never in the repository, and expires on 26 February 2027. NOT VERIFIED
+  (cron-job.org settings and token)
+- The first timer run was run 52314781494, 28 December 2026 at 14:25 UTC
+  (GitHub lists it as `workflow_dispatch`, successful). It was a manual "Test
+  run" from cron-job.org, not a scheduled one. NOT VERIFIED (that it came from
+  cron-job.org)
+- The mentor confirmed in a written answer that an external timer starting the
+  workflow through `workflow_dispatch` is acceptable if it is documented
+  (relayed by Humna).
+- Concurrency: the group is `agents` with `cancel-in-progress: false`.
+  VERIFIED. At most one run waits, and a newer waiting run replaces an older
+  one. NOT VERIFIED today (GitHub behaviour)
+
 ## Known limits
 
 - The first real run (22 December 2026) used an old Groq key that answered HTTP 401,

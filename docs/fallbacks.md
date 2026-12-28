@@ -313,6 +313,29 @@ Paths without a folder are under `src/agentweather/`; tests are under `tests/`.
 - **Limit:** ingestion keeps no local copy of rows it could not write; a later
   run can only fetch them again. VERIFIED (no such code in `ingest.py`)
 
+## Scheduling
+
+### External timer for the agents run
+
+- **Trigger:** a cron-job.org timer, every 3 hours at minute 7 Asia/Karachi
+  time, whether or not GitHub's own schedule fires. NOT VERIFIED (cron-job.org
+  settings, reported by Humna, not visible in the repository)
+- **What it does:** starts `agents.yml` through `workflow_dispatch`, as a normal
+  run. The GitHub schedule stays as a backup. VERIFIED (the workflow accepts
+  both); NOT VERIFIED (the timer's request)
+- **Dashboard:** a newer forecast, with nothing to say which timer started the
+  run. NOT VERIFIED
+- **Logged in:** GitHub Actions, as `workflow_dispatch`, the same as a run
+  started by hand. NOT VERIFIED (any history kept by cron-job.org)
+- **Code:** `.github/workflows/agents.yml` (`on` and `concurrency`); the timer
+  service is cron-job.org
+- **Test:** none
+- **Limit:** depends on a third-party service and on one token that expires on
+  26 February 2027; after that only the GitHub schedule is left. In normal mode
+  the two schedules can double the number of runs (up to 16 a day instead of 8)
+  and the Hopsworks compute used; keeping only one of them is planned, not done.
+  NOT VERIFIED (reported by Humna; no run in normal mode with both)
+
 ## Design decision: agents every 3 hours
 
 The agents workflow is scheduled every 3 hours. The reason is written in
