@@ -46,6 +46,8 @@ uv run --group app streamlit run app/streamlit_app.py
 See [docs/dashboard.md](docs/dashboard.md) for the other data sources and
 [docs/deployment.md](docs/deployment.md) for hosting.
 
+Fallbacks and limits: docs/fallbacks.md
+
 ## Live source check
 
 Run `uv run python scripts/live_check.py` to make one Open-Meteo fetcher call.
