@@ -1,0 +1,142 @@
+created_at,level,metric,hours,reason,message_text
+2027-01-01 01:09:17+00:00,info,temperature_c,Fri 07:00 to Fri 08:00,Cold: temperature reaches 15.0 C; the info limit is 15.2 C or lower.,"Public: Temperature will reach 15.0 °C from 07:00 to 08:00 on Friday.
+Sensitive groups: Expect a cold level with temperatures at 15.0 °C during the same period.
+Outdoor workers: Plan for work in conditions of 15.0 °C between 07:00 and 08:00 on Friday."
+2026-12-31 22:08:20+00:00,info,temperature_c,Fri 06:00 to Fri 08:00,Cold: temperature reaches 15.0 C; the info limit is 15.2 C or lower.,"Public: Temperature will reach 15.0 °C between 06:00 and 08:00 on Friday.
+Sensitive groups: Expect a mild drop to 15.0 °C during the same period.
+Outdoor workers: Plan tasks for the 06:00‑08:00 window when temperature is 15.0 °C."
+2026-12-31 21:17:19+00:00,info,temperature_c,Fri 06:00 to Fri 08:00,Cold: temperature reaches 15.0 C; the info limit is 15.2 C or lower.,"Public: The temperature will reach 15.0 °C from 06:00 to 08:00 on Friday.
+Sensitive groups: Expect a cold temperature of 15.0 °C during the same period.
+Outdoor workers: Plan for a temperature of 15.0 °C between 06:00 and 08:00 on Friday."
+2026-12-31 19:08:45+00:00,info,temperature_c,Fri 06:00 to Fri 08:00,Cold: temperature reaches 15.0 C; the info limit is 15.2 C or lower.,"Public: A cold weather advisory is in effect with temperatures reaching 15.0 °C from 06:00 to 08:00 on Friday.
+Sensitive groups: Expect a cold temperature of 15.0 °C during the same period, so consider staying warm.
+Outdoor workers: Temperatures will be 15.0 °C between 06:00 and 08:00 on Friday; plan work accordingly."
+2026-12-31 16:08:31+00:00,info,temperature_c,Fri 06:00 to Fri 08:00,Cold: temperature reaches 15.0 C; the info limit is 15.2 C or lower.,"Public: Temperature will reach 15.0 °C from 06:00 to 08:00 on Friday.
+Sensitive groups: Expect a cold period with temperatures around 15.0 °C during the same time.
+Outdoor workers: Plan for a cold spell with temperatures at 15.0 °C between 06:00 and 08:00 on Friday."
+2026-12-31 14:12:54+00:00,info,temperature_c,Fri 06:00 to Fri 08:00,Cold: temperature reaches 15.0 C; the info limit is 15.2 C or lower.,"Public: Temperature will reach 15.0 °C from 06:00 to 08:00 on Friday.
+Sensitive groups: Expect a temperature of 15.0 °C during the same period.
+Outdoor workers: Plan for 15.0 °C conditions between 06:00 and 08:00 on Friday."
+2026-12-31 13:08:20+00:00,info,temperature_c,Fri 06:00 to Fri 08:00,Cold: temperature reaches 15.0 C; the info limit is 15.2 C or lower.,"Public: A cold alert is in effect with temperatures reaching 15.0 °C from 06:00 to 08:00 on Friday.
+Sensitive groups: Expect temperatures of 15.0 °C during the cold alert period on Friday morning.
+Outdoor workers: The cold alert indicates a temperature of 15.0 °C between 06:00 and 08:00 on Friday."
+2026-12-31 10:08:33+00:00,info,temperature_c,Fri 06:00 to Fri 08:00,Cold: temperature reaches 15.0 C; the info limit is 15.2 C or lower.,"Public: Temperatures will reach 15.0 °C from 06:00 to 08:00 on Friday.
+Sensitive groups: Expect cooler conditions with temperatures around 15.0 °C during the same period.
+Outdoor workers: Plan for temperatures of 15.0 °C between 06:00 and 08:00 on Friday."
+2026-12-31 07:08:32+00:00,info,temperature_c,Fri 06:00 to Fri 08:00,Cold: temperature reaches 15.0 C; the info limit is 15.2 C or lower.,"Public: Temperature will reach 15.0 °C from 06:00 to 08:00 on Friday.
+Sensitive groups: Expect a mild chill as temperatures dip to 15.0 °C during the early morning hours on Friday.
+Outdoor workers: Plan for cooler conditions with a temperature of 15.0 °C between 06:00 and 08:00 on Friday."
+2026-12-31 05:49:23+00:00,info,temperature_c,Fri 06:00 to Fri 08:00,Cold: temperature reaches 15.0 C; the info limit is 15.2 C or lower.,"Public: Temperatures will reach 15.0 °C from 06:00 to 08:00 on Friday.
+Sensitive groups: Expect a cool period with temperatures at 15.0 °C during the same time.
+Outdoor workers: Plan for a temperature of 15.0 °C between 06:00 and 08:00 on Friday."
+2026-12-31 04:08:44+00:00,info,temperature_c,Fri 06:00 to Fri 08:00,Cold: temperature reaches 15.0 C; the info limit is 15.2 C or lower.,"Public: Temperatures will be 15.0 °C from 06:00 to 08:00 on Friday.
+Sensitive groups: Expect a cool period of 15.0 °C during the same 06:00–08:00 window on Friday.
+Outdoor workers: Plan for 15.0 °C conditions between 06:00 and 08:00 on Friday."
+2026-12-30 01:08:49+00:00,warning,temperature_c,Wed 07:00,Cold: temperature reaches 14.5 C; the warning limit is 14.5 C or lower.,"Public: A level warning for cold has been issued as the temperature reaches 14.5 °C at 07:00 on Wednesday.
+Sensitive groups: The temperature is 14.5 °C, meeting the cold warning limit, so take care this morning.
+Outdoor workers: Expect cold conditions at 14.5 °C at 07:00 on Wednesday; plan work accordingly."
+2026-12-29 23:21:08+00:00,warning,temperature_c,Wed 07:00,Cold: temperature reaches 14.5 C; the warning limit is 14.5 C or lower.,"Public: A cold level warning is in effect as temperature reaches 14.5 °C at 07:00 on Wednesday.
+Sensitive groups: Temperatures at 14.5 °C may affect children, older people and those with heart or lung conditions; stay warm.
+Outdoor workers: Outdoor workers should dress warmly and limit exposure when temperature is 14.5 °C at 07:00 on Wednesday."
+2026-12-29 22:09:04+00:00,warning,temperature_c,Wed 07:00,Cold: temperature reaches 14.5 C; the warning limit is 14.5 C or lower.,"Public: A level warning for cold has been issued as the temperature reaches 14.5 °C at 07:00 on Wednesday.
+Sensitive groups: The temperature of 14.5 °C meets the cold warning limit, so take extra precautions.
+Outdoor workers: The cold level warning starts at 07:00 on Wednesday with temperatures at 14.5 °C."
+2026-12-29 19:08:37+00:00,warning,temperature_c,Wed 07:00,Cold: temperature reaches 14.5 C; the warning limit is 14.5 C or lower.,"Public: A level warning for cold has been issued as temperature reaches 14.5 °C at 07:00 on Wednesday.
+Sensitive groups: The cold temperature of 14.5 °C may affect children, older people, and those with heart or lung conditions.
+Outdoor workers: Take precautions while working outdoors as temperatures will be at the warning limit of 14.5 °C."
+2026-12-29 17:03:39+00:00,warning,temperature_c,Wed 07:00,Cold: temperature reaches 14.5 C; the warning limit is 14.5 C or lower.,"Public: A level warning for cold has been issued as the temperature will reach 14.5 °C on Wednesday at 07:00.
+Sensitive groups: The temperature will be 14.5 °C, meeting the warning limit, so take extra care.
+Outdoor workers: Expect a temperature of 14.5 °C at 07:00 on Wednesday, triggering a cold level warning."
+2026-12-29 16:08:41+00:00,warning,temperature_c,Wed 07:00,Cold: temperature reaches 14.5 C; the warning limit is 14.5 C or lower.,"Public: A level warning for cold has been issued as temperature reaches 14.5 °C at 07:00 on Wednesday.
+Sensitive groups: Expect cold conditions with temperature at 14.5 °C at 07:00 on Wednesday.
+Outdoor workers: A cold level warning is in effect with temperature at 14.5 °C at 07:00 on Wednesday."
+2026-12-29 13:09:12+00:00,warning,temperature_c,Wed 07:00,Cold: temperature reaches 14.5 C; the warning limit is 14.5 C or lower.,"Public: A level warning for cold has been issued as the temperature reaches 14.5 °C on Wednesday at 07:00.
+Sensitive groups: The temperature is at the warning limit of 14.5 °C, so take extra care.
+Outdoor workers: Expect cold conditions with the temperature at 14.5 °C at 07:00 on Wednesday."
+2026-12-29 10:08:36+00:00,warning,temperature_c,Wed 07:00,Cold: temperature reaches 14.5 C; the warning limit is 14.5 C or lower.,"Public: A level warning for cold has been issued as the temperature reaches 14.5 °C at 07:00 on Wednesday.
+Sensitive groups: The temperature is at the warning limit of 14.5 °C, so take extra care to stay warm.
+Outdoor workers: Expect cold conditions at 14.5 °C at 07:00 on Wednesday; plan work accordingly."
+2026-12-29 07:08:36+00:00,warning,temperature_c,Wed 07:00,Cold: temperature reaches 14.5 C; the warning limit is 14.5 C or lower.,"Public: A level warning for cold has been issued as the temperature reaches 14.5 °C on Wednesday at 07:00 local time.
+Sensitive groups: The temperature of 14.5 °C meets the cold warning limit, so take extra care to stay warm.
+Outdoor workers: Expect cold conditions of 14.5 °C starting at 07:00 on Wednesday; plan work accordingly."
+2026-12-29 06:42:54+00:00,warning,temperature_c,Wed 07:00,Cold: temperature reaches 14.5 C; the warning limit is 14.5 C or lower.,"Public: A level warning for cold has been issued as the temperature will reach 14.5 °C on Wednesday at 07:00.
+Sensitive groups: The temperature will be 14.5 °C, which meets the warning limit, so take care during the early morning.
+Outdoor workers: Expect a temperature of 14.5 °C at 07:00 on Wednesday, meeting the cold warning threshold."
+2026-12-29 04:08:57+00:00,warning,temperature_c,Wed 07:00,Cold: temperature reaches 14.5 C; the warning limit is 14.5 C or lower.,"Public: A level warning for cold has been issued as the temperature will reach 14.5 °C at 07:00 on Wednesday.
+Sensitive groups: The temperature will be 14.5 °C at 07:00 on Wednesday, meeting the cold warning limit.
+Outdoor workers: Expect a temperature of 14.5 °C at 07:00 on Wednesday, triggering the cold level warning."
+2026-12-29 01:11:13+00:00,warning,temperature_c,Tue 07:00 to Tue 08:00,Cold: temperature reaches 13.4 C; the warning limit is 14.5 C or lower.,"Public: A level warning for cold has been issued as temperature reaches 13.4 °C, below the warning limit of 14.5 °C, from 07:00 to 08:00 on Tuesday.
+Sensitive groups: Cold conditions with temperature at 13.4 °C, below the 14.5 °C warning limit, are expected from 07:00 to 08:00 on Tuesday.
+Outdoor workers: Expect cold weather with temperature dropping to 13.4 °C, under the 14.5 °C limit, between 07:00 and 08:00 on Tuesday."
+2026-12-28 22:14:48+00:00,warning,temperature_c,Tue 04:00 to Tue 08:00,Cold: temperature reaches 13.4 C; the warning limit is 14.5 C or lower.,"Public: A cold level warning is in effect with temperatures reaching 13.4 °C from 04:00 to 08:00 on Tuesday.
+Sensitive groups: Temperatures will be below the 14.5 °C warning limit, dropping to 13.4 °C during the same period.
+Outdoor workers: Expect cold conditions with temperatures of 13.4 °C between 04:00 and 08:00 on Tuesday."
+2026-12-28 22:08:34+00:00,warning,temperature_c,Tue 04:00 to Tue 08:00,Cold: temperature reaches 13.4 C; the warning limit is 14.5 C or lower.,"Public: A level warning for cold is in effect with temperature reaching 13.4 °C from 04:00 to 08:00 on Tuesday.
+Sensitive groups: Expect cold conditions at 13.4 °C during the same period; take extra precautions.
+Outdoor workers: Cold warning issued; temperature will be 13.4 °C between 04:00 and 08:00 on Tuesday."
+2026-12-28 19:08:26+00:00,info,aqi,Tue 01:00 to Tue 02:00,US AQI reaches 107; the info limit is 101 or higher (Unhealthy for Sensitive Groups).,"Public: Air quality will be moderate with an AQI of 107 from 01:00 to 02:00 on Tuesday.
+Sensitive groups: AQI of 107 may affect sensitive groups during the same time.
+Outdoor workers: Outdoor workers should note the AQI of 107 from 01:00 to 02:00 on Tuesday."
+2026-12-28 19:08:26+00:00,warning,temperature_c,Tue 04:00 to Tue 08:00,Cold: temperature reaches 13.4 C; the warning limit is 14.5 C or lower.,"Public: Temperatures will drop to 13.4 °C between 04:00 and 08:00 on Tuesday.
+Sensitive groups: The 13.4 °C temperature may be uncomfortable for sensitive groups during that period.
+Outdoor workers: Outdoor workers should be aware of the 13.4 °C temperature from 04:00 to 08:00 on Tuesday."
+2026-12-28 16:08:38+00:00,info,aqi,Mon 22:00 to Tue 02:00,US AQI reaches 117; the info limit is 101 or higher (Unhealthy for Sensitive Groups).,"Public: The air quality index will be 117 from 22:00 on Monday to 02:00 on Tuesday.
+Sensitive groups: AQI 117 is above the info limit of 101, so limit outdoor activity during that time.
+Outdoor workers: Plan to reduce exposure while AQI remains at 117 between 22:00 and 02:00."
+2026-12-28 16:08:38+00:00,warning,temperature_c,Tue 04:00 to Tue 08:00,Cold: temperature reaches 13.4 C; the warning limit is 14.5 C or lower.,"Public: Temperature will drop to 13.4 °C between 04:00 and 08:00 on Tuesday.
+Sensitive groups: This temperature is below the warning limit of 14.5 °C, so take extra care in the early morning.
+Outdoor workers: Limit strenuous work from 04:00 to 08:00 as temperature reaches 13.4 °C."
+2026-12-28 14:27:12+00:00,info,aqi,Mon 20:00 to Tue 02:00,US AQI reaches 117; the info limit is 101 or higher (Unhealthy for Sensitive Groups).,"Public: The AQI will be 117 from Mon 20:00 to Tue 02:00.
+Sensitive groups: Air quality is unhealthy for sensitive groups during that period.
+Outdoor workers: Workers outdoors should consider reducing exposure from Mon 20:00 to Tue 02:00."
+2026-12-28 14:27:12+00:00,warning,temperature_c,Tue 04:00 to Tue 08:00,Cold: temperature reaches 13.4 C; the warning limit is 14.5 C or lower.,"Public: Temperatures will drop to 13.4 °C between Tue 04:00 and Tue 08:00.
+Sensitive groups: The cold may affect sensitive groups during that time.
+Outdoor workers: Outdoor workers should take extra precautions from Tue 04:00 to Tue 08:00."
+2026-12-28 11:04:35+00:00,info,aqi,Mon 18:00 to Tue 02:00,US AQI reaches 117; the info limit is 101 or higher (Unhealthy for Sensitive Groups).,"Public: The AQI will be 117 from Mon 18:00 to Tue 02:00.
+Sensitive groups: The AQI of 117 from Mon 18:00 to Tue 02:00 is above the info limit of 101.
+Outdoor workers: Expect an AQI of 117 from Mon 18:00 to Tue 02:00."
+2026-12-28 11:04:35+00:00,warning,temperature_c,Tue 04:00 to Tue 08:00,Cold: temperature reaches 13.4 C; the warning limit is 14.5 C or lower.,"Public: Temperature will reach 13.4 °C from Tue 04:00 to Tue 08:00.
+Sensitive groups: The temperature of 13.4 °C from Tue 04:00 to Tue 08:00 is below the warning limit of 14.5 °C.
+Outdoor workers: Expect 13.4 °C from Tue 04:00 to Tue 08:00."
+2026-12-28 00:50:53+00:00,info,aqi,Mon 18:00 to Tue 02:00,US AQI reaches 117; the info limit is 101 or higher (Unhealthy for Sensitive Groups).,"Public: The AQI will be 117 from 18:00 Monday to 02:00 Tuesday.
+Sensitive groups: The AQI of 117 is above the info limit of 101 during the same period.
+Outdoor workers: Expect an AQI of 117 from 18:00 Monday to 02:00 Tuesday."
+2026-12-28 00:50:53+00:00,warning,temperature_c,Mon 06:00 to Tue 05:00,Cold: temperature reaches 13.8 C; the warning limit is 14.5 C or lower.,"Public: Temperature will reach 13.8 °C from 06:00 Monday to 05:00 Tuesday.
+Sensitive groups: The temperature of 13.8 °C is below the warning limit of 14.5 °C for the same period.
+Outdoor workers: Expect temperatures of 13.8 °C from 06:00 Monday to 05:00 Tuesday."
+2026-12-27 19:32:44+00:00,info,aqi,Mon 19:00 to Tue 00:00,US AQI reaches 112; the info limit is 101 or higher (Unhealthy for Sensitive Groups).,"Public: The AQI reaches 112 from Mon 19:00 to Tue 00:00.
+Sensitive groups: The AQI reaches 112 from Mon 19:00 to Tue 00:00.
+Outdoor workers: The AQI reaches 112 from Mon 19:00 to Tue 00:00."
+2026-12-27 19:32:44+00:00,warning,temperature_c,Mon 05:00 to Mon 08:00,Cold: temperature reaches 14.2 C; the warning limit is 14.5 C or lower.,"Public: The temperature reaches 14.2 °C from Mon 05:00 to Mon 08:00.
+Sensitive groups: The temperature reaches 14.2 °C from Mon 05:00 to Mon 08:00.
+Outdoor workers: The temperature reaches 14.2 °C from Mon 05:00 to Mon 08:00."
+2026-12-27 12:57:17+00:00,info,aqi,Sun 22:00,US AQI reaches 101; the info limit is 101 or higher (Unhealthy for Sensitive Groups).,"Public: The air quality index is 101 at 22:00 on Sunday.
+Sensitive groups: The AQI of 101 may affect people with heart or lung conditions.
+Outdoor workers: Expect an AQI of 101 at 22:00 on Sunday."
+2026-12-27 12:57:17+00:00,warning,temperature_c,Mon 05:00 to Mon 08:00,Cold: temperature reaches 14.2 C; the warning limit is 14.5 C or lower.,"Public: Temperature will reach 14.2 °C between 05:00 and 08:00 on Monday.
+Sensitive groups: The temperature of 14.2 °C may be uncomfortable for children, older people, and those with heart or lung conditions.
+Outdoor workers: Expect temperatures of 14.2 °C from 05:00 to 08:00 on Monday."
+2026-12-27 05:11:35+00:00,info,aqi,Sun 22:00,US AQI reaches 101; the info limit is 101 or higher (Unhealthy for Sensitive Groups).,"Public: AQI reaches 101 at 22:00 today.
+Sensitive groups: AQI of 101 at 22:00 may affect you.
+Outdoor workers: AQI of 101 at 22:00 may affect you."
+2026-12-27 05:11:35+00:00,warning,temperature_c,Mon 05:00 to Mon 08:00,Cold: temperature reaches 14.1 C; the warning limit is 14.5 C or lower.,"Public: Temperature reaches 14.1 °C from 05:00 to 08:00 on Monday.
+Sensitive groups: Temperature of 14.1 °C from 05:00 to 08:00 on Monday may affect you.
+Outdoor workers: Temperature of 14.1 °C from 05:00 to 08:00 on Monday may affect you."
+2026-12-26 21:37:29+00:00,info,aqi,Sun 03:00 to Sun 22:00,US AQI reaches 102; the info limit is 101 or higher (Unhealthy for Sensitive Groups).,"Public: Air quality is expected to be Unhealthy for Sensitive Groups from 03:00 to 22:00 on Sunday.
+Sensitive groups: Air quality may affect health from 03:00 to 22:00 on Sunday.
+Outdoor workers: Take precautions during outdoor work from 03:00 to 22:00 on Sunday."
+2026-12-26 21:37:29+00:00,warning,temperature_c,Sun 07:00 to Sun 08:00,Cold: temperature reaches 14.3 C; the warning limit is 14.5 C or lower.,"Public: Temperature will reach 14.3 °C between 07:00 and 08:00 on Sunday.
+Sensitive groups: Temperatures of 14.3 °C are expected between 07:00 and 08:00 on Sunday.
+Outdoor workers: Expect temperatures of 14.3 °C from 07:00 to 08:00 on Sunday."
+2026-12-26 17:34:21+00:00,info,aqi,Sat 23:00 to Sun 22:00,US AQI reaches 118; the info limit is 101 or higher (Unhealthy for Sensitive Groups).,"Public: Air quality will be moderate with an AQI of 118 from Saturday 23:00 to Sunday 22:00.
+Sensitive groups: Children, older adults, and people with heart or lung conditions should limit prolonged outdoor activity during this period.
+Outdoor workers: Outdoor workers should consider reducing exposure or using protective equipment during the same hours."
+2026-12-26 17:34:21+00:00,warning,temperature_c,Sun 07:00 to Sun 08:00,Cold: temperature reaches 14.3 C; the warning limit is 14.5 C or lower.,"Public: Temperature will drop to 14.3 °C between 07:00 and 08:00 on Sunday.
+Sensitive groups: Children, older adults, and those with heart or lung conditions should keep warm during this hour.
+Outdoor workers: Outdoor workers should wear additional layers and limit strenuous work between 07:00 and 08:00 on Sunday."
+2026-12-26 10:33:34+00:00,info,aqi,Sat 17:00 to Sun 03:00,US AQI reaches 118; the info limit is 101 or higher (Unhealthy for Sensitive Groups).,"Public: The air quality index will be 118 from Sat 17:00 to Sun 03:00.
+Sensitive groups: The AQI of 118 is above the info limit of 101, affecting sensitive groups during Sat 17:00 to Sun 03:00.
+Outdoor workers: Expect an AQI of 118 from Sat 17:00 to Sun 03:00."
+2026-12-26 10:33:34+00:00,warning,temperature_c,Sun 07:00 to Sun 08:00,Cold: temperature reaches 14.3272 C; the warning limit is 14.5 C or lower.,"Public: Temperature will reach 14.3272 °C from Sun 07:00 to Sun 08:00.
+Sensitive groups: The temperature of 14.3272 °C is at the warning limit of 14.5 °C or lower for the hour Sun 07:00 to Sun 08:00.
+Outdoor workers: Expect a temperature of 14.3272 °C between Sun 07:00 and Sun 08:00."
